@@ -125,7 +125,8 @@ select pg_temp.eq((
   select array_agg(p.proname::text order by p.proname)
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute')),
-  array['delete_tournament', 'save_draw', 'save_tournament', 'verify_code'], 'funciones ejecutables por anon');
+  array['delete_registration', 'delete_tournament', 'register', 'save_draw', 'save_tournament', 'set_signup', 'signup_info', 'signup_status', 'verify_code'],
+  'funciones ejecutables por anon');
 select pg_temp.eq((
   select bool_and(p.prosecdef and p.proconfig @> array['search_path=""'])
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'),
@@ -133,6 +134,6 @@ select pg_temp.eq((
 
 -- Realtime
 select pg_temp.eq((select array_agg(tablename::text order by tablename) from pg_publication_tables where pubname = 'supabase_realtime'),
-  array['draws', 'tournaments'], 'tablas en supabase_realtime');
+  array['draws', 'registrations', 'tournaments'], 'tablas en supabase_realtime');
 
 select 'OK: todas las pruebas SQL pasaron' as resultado;

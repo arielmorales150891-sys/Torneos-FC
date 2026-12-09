@@ -2,6 +2,7 @@
 
 Organizador de torneos de EA FC: calendario sin partidos seguidos, ida y vuelta, llaves, posiciones y sorteo en vivo.
 Sitio estático en GitHub Pages (`web/`) con datos en Supabase. Lectura pública; para organizar hace falta un código de acceso.
+Los participantes pueden inscribirse con un formulario que el organizador abre en Configurar → Inscripciones.
 
 ## Códigos de acceso
 
