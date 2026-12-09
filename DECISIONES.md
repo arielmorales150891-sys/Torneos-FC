@@ -35,12 +35,19 @@ tests/            node:test, sin dependencias
 
 - Lectura pública sin cuentas: RLS con política `select` para `anon` y `authenticated`; sin `insert/update/delete` para esos roles.
 - Los códigos viven en `private.access_codes (label, code_hash, created_at, last_used_at)`, en un esquema que la API no expone. Hash bcrypt con pgcrypto (`extensions.crypt` + `gen_salt('bf')`), código normalizado con `lower(trim())`.
-- Un código por amigo. Se crea solo desde el editor SQL de Supabase con `select private.add_code('Nombre');`, que genera 12 caracteres sin ambiguos (unos 59 bits) y lo muestra una sola vez. Se revoca borrando la fila. Ningún código entra al repositorio.
+- Un código por amigo. Se crea solo desde el editor SQL de Supabase con `select private.add_code('Nombre');`, que genera 12 caracteres sin ambiguos (unos 59 bits), con formato `xxxx-xxxx-xxxx`, y lo muestra una sola vez. Se revoca con `delete from private.access_codes where label = 'Nombre';`. Ningún código entra al repositorio.
+- Al validar se ignoran mayúsculas, espacios y guiones (`private.normalize_code`). bcrypt con costo 8.
+- Un acierto borra los fallos previos de esa IP.
 - Límite de intentos en `private.access_failures (client, at)`:
   - 5 fallos por IP en 15 minutos (IP de `cf-connecting-ip`, si no, primer valor de `x-forwarded-for`);
   - techo global de 50 fallos en 15 minutos, por si la IP se falsifica. Se acepta que un atacante pueda bloquear la edición 15 minutos.
   - Hay que verificar en el proyecto real qué cabecera llega a `request.headers`.
 - Las funciones no lanzan excepción por código inválido: devuelven `{ok:false, error}`. Una excepción desharía el registro del intento fallido.
+
+### Migraciones
+
+`supabase/migrations/`: `…01_esquema.sql`, `…02_acceso.sql`, `…03_funciones.sql`, `…04_realtime.sql`.
+Se prueban con `npm run test:sql`: levanta un Postgres temporal, simula lo que Supabase ya trae (`tests/sql/stub_supabase.sql`: roles `anon` y `authenticated`, esquema `extensions`, privilegios por defecto, publicación `supabase_realtime`), aplica las migraciones y corre `tests/sql/acceso.sql`.
 
 ### Funciones RPC (`security definer`, `search_path = ''`, `execute` solo para anon/authenticated)
 
@@ -51,6 +58,8 @@ tests/            node:test, sin dependencias
 | `delete_tournament(p_code, p_id)` | Borra un torneo |
 | `save_draw(p_code, p_data)` | Guarda el sorteo en vivo; gana la última escritura |
 
+- Errores posibles: `codigo_invalido`, `demasiados_intentos`, `datos_invalidos`, `demasiado_grande`, `conflicto` (incluye `data` y `updated_at` vigentes), `borrado` (se intentó actualizar un torneo que otro borró).
+- `save_tournament` fuerza `data.id = p_id`.
 - `updated_at` se usa como token de versión y el cliente lo guarda como texto exacto (convertirlo a `Date` pierde microsegundos).
 - Ante un conflicto, el cliente recarga la versión del servidor y avisa: «Otro organizador cambió este torneo; se recargó».
 
