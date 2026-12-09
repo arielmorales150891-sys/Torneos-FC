@@ -303,11 +303,19 @@ body.fmode::before{background:
 .fchip.on{background:var(--pitch);color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(18,112,56,.3)}
 .fchip i{font-style:normal;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--pitch);display:grid;place-items:center;font-size:13px;font-weight:700}
 .fchip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.fother{display:flex;gap:8px}
-.fother input{flex:1;width:auto}
-.fother .btn{flex:none}
+.fchips:empty{display:none}
+.fchip.on{cursor:default;padding-right:4px}
+.fx{width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.fx:focus-visible{outline:3px solid #fff;outline-offset:1px}
+.fteam{position:relative}
+.fteam[hidden]{display:none}
+.fsug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:3;list-style:none;margin:0;padding:6px;border-radius:16px;
+  background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--rule);box-shadow:0 16px 36px light-dark(rgba(16,70,38,.18),rgba(0,0,0,.5));
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.fsug[hidden]{display:none}
+.fsug li{min-height:46px;display:flex;align-items:center;padding:0 12px;border-radius:10px;font-weight:600;cursor:pointer}
+.fsug li.on{background:var(--soft)}
 .fsend{min-height:56px;border-radius:16px;font-size:18px;box-shadow:0 12px 26px rgba(18,112,56,.32)}
-.fprev{margin:0;text-align:center;font-size:14px;color:var(--mute)}
 .fok{justify-items:center;text-align:center}
 .check{width:76px;height:76px}
 .check circle{fill:none;stroke:#2fb866;stroke-width:3;stroke-dasharray:151;stroke-dashoffset:151;animation:draw .6s ease-out forwards}

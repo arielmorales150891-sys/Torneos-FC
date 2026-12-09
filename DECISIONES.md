@@ -100,7 +100,9 @@ Se prueban con `npm run test:sql`: levanta un Postgres temporal, simula lo que S
 - RPC del organizador, con código: `signup_status`, `set_signup` (abrir o cerrar; reabrir conserva el enlace), `delete_registration`.
 - RPC públicas del formulario: `signup_info`, `register`.
 - Nombres únicos por torneo sin distinguir mayúsculas. Equipos de preferencia: máximo 3, sin vacíos ni repetidos, en el orden elegido.
-- El formulario (`#inscripcion-<token>`) oculta el encabezado de la app, muestra el logo arriba y está pensado para el celular. Recuerda en el dispositivo a quién ya inscribió.
+- El formulario (`#inscripcion-<token>`) oculta el encabezado de la app, muestra el logo arriba y está pensado para el celular.
+- Equipos de preferencia: un campo que sugiere equipos del catálogo mientras se escribe (sin importar tildes) o acepta uno propio. Los elegidos quedan numerados, hasta 3, y se quitan con la ×. No se muestra la lista completa para no recargar el formulario.
+- Una inscripción por dispositivo: tras enviar no hay opción de inscribir a otra persona y, al volver a abrir el enlace, el dispositivo ve su confirmación en vez del formulario. Es solo una ayuda de interfaz (localStorage), no un control de seguridad; el organizador puede agregar participantes a mano.
 - Configurar → «Inscripciones»: abrir o cerrar, copiar el enlace, ver y quitar inscritos en vivo.
   - «Agregar inscritos a participantes» agrega solo los nombres que faltan y no asigna equipos.
   - «Usar en el sorteo» lleva al sorteo con esas inscripciones como origen.
