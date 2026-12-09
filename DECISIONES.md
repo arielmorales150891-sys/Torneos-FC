@@ -100,7 +100,9 @@ Se prueban con `npm run test:sql`: levanta un Postgres temporal, simula lo que S
 - RPC del organizador, con código: `signup_status`, `set_signup` (abrir o cerrar; reabrir conserva el enlace), `delete_registration`.
 - RPC públicas del formulario: `signup_info`, `register`.
 - Nombres únicos por torneo sin distinguir mayúsculas. Equipos de preferencia: máximo 3, sin vacíos ni repetidos, en el orden elegido.
-- El formulario (`#inscripcion-<token>`) oculta el encabezado de la app, muestra el logo arriba y está pensado para el celular. Recuerda en el dispositivo a quién ya inscribió.
+- El formulario (`#inscripcion-<token>`) oculta el encabezado de la app, muestra el logo arriba y está pensado para el celular.
+- Equipos de preferencia: un campo que sugiere equipos del catálogo mientras se escribe (sin importar tildes) o acepta uno propio. Los elegidos quedan numerados, hasta 3, y se quitan con la ×. No se muestra la lista completa para no recargar el formulario.
+- Una inscripción por dispositivo: tras enviar no hay opción de inscribir a otra persona y, al volver a abrir el enlace, el dispositivo ve su confirmación en vez del formulario. Es solo una ayuda de interfaz (localStorage), no un control de seguridad; el organizador puede agregar participantes a mano.
 - Configurar → «Inscripciones»: abrir o cerrar, copiar el enlace, ver y quitar inscritos en vivo.
   - «Agregar inscritos a participantes» agrega solo los nombres que faltan y no asigna equipos.
   - «Usar en el sorteo» lleva al sorteo con esas inscripciones como origen.
@@ -128,3 +130,8 @@ Se prueban con `npm run test:sql`: levanta un Postgres temporal, simula lo que S
 ### Pendiente
 
 - Ubicación de los respaldos JSON del prototipo.
+
+## Llaves en vivo a pantalla completa
+- La pestaña Llaves (organizador y participantes) tiene «Abrir llaves en vivo», que abre `#llaves-<id>` en una ventana aparte. Esa vista muestra solo el cuadro, con el logo y el nombre del torneo arriba, y se actualiza por Realtime igual que la vista de participantes. No aparece en el torneo de ejemplo, que no está guardado.
+- Cuadro en árbol con conectores, columnas por ronda y tamaño de letra calculado para que quepa en la pantalla. Un partido que recibe un pase libre se alinea con su siguiente partido. Si las columnas quedarían de menos de 150 px (celular vertical con muchas rondas), se muestra una lista por ronda, de la final hacia atrás.
+- Marca los partidos «En juego», el ganador de cada llave, el global y los penales, y destaca un instante el marcador que acaba de cambiar. Muestra al campeón sobre la final y el 3er lugar debajo. Tiene un botón de pantalla completa donde el navegador lo permite.
