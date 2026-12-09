@@ -181,13 +181,31 @@ ol.steps{margin:0;padding-left:20px;display:grid;gap:6px}
 .vl{display:grid;gap:8px}.vl a{display:block;padding:14px 16px;border:1px solid var(--rule);border-radius:12px;background:var(--card);color:inherit;text-decoration:none;font-weight:600}
 </style>
 <style>
-/* Degradado general: verde cancha suave arriba a la izquierda, un toque cálido (coral) a la derecha */
-body{background:var(--bg)}
+/* Degradado general: verde cancha profundo que continúa el encabezado, para que las tarjetas resalten */
+body{background:#06150c}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(1100px 650px at -8% -12%,light-dark(#1d6b3d,#145230) 0%,transparent 62%),
+  radial-gradient(900px 560px at 110% 6%,light-dark(#5a2a1a,#3a1c12) 0%,transparent 58%),
+  radial-gradient(1000px 720px at 50% 118%,light-dark(#13502c,#0d3a21) 0%,transparent 62%),
+  linear-gradient(180deg,light-dark(#0c3a20,#082414),light-dark(#06190e,#040e08))}
+/* El formulario de inscripción conserva su fondo claro y suave */
+body.fmode{background:var(--bg)}
+body.fmode::before{background:
   radial-gradient(1100px 620px at -5% -10%,light-dark(#cfe9d7,#123a24) 0%,transparent 62%),
   radial-gradient(900px 560px at 108% 4%,light-dark(#f8e4d8,#2b1a12) 0%,transparent 58%),
   radial-gradient(1000px 700px at 50% 115%,light-dark(#dcefe3,#0c2a19) 0%,transparent 60%),
   linear-gradient(180deg,light-dark(#f4f7f1,#0b130e),light-dark(#eef4ee,#08100b))}
+/* Pestañas: vidrio verde oscuro, como continuación del encabezado */
+.tabs{background:rgba(6,30,16,.82);border-bottom:1px solid rgba(255,255,255,.1);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.tabs button{color:rgba(255,255,255,.66)}
+.tabs button:hover{color:#fff}
+.tabs button.on{color:#fff;border-color:#7ee08f}
+.card{box-shadow:0 10px 30px rgba(0,0,0,.22)}
+/* Texto que queda directo sobre el fondo oscuro (fuera de tarjetas) */
+main>.gen .hint,main>.hint,main>.cal>.hint{color:rgba(255,255,255,.75)}
+main>.gen .err,main>.err{color:#ffa38c}
+:root[data-theme=dark] .card{border-color:rgba(255,255,255,.09)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .card{border-color:rgba(255,255,255,.09)}}
 .tag.off{background:var(--mute)}
 .btn.lk{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 
