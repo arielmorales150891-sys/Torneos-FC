@@ -1,0 +1,9 @@
+{
+  "name": "torneos-fc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "test:sql": "bash tests/sql/probar.sh"
+  }
+}

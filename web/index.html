@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torneos FC</title>
+<meta name="description" content="Organizador de torneos de EA FC: calendario sin partidos seguidos, resultados, posiciones, llaves y sorteo en vivo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: claro y deportivo, una herramienta de organizador en plena noche de torneo.
+   IDEA: la pizarra del calendario en el vestuario, con la cancha como encabezado.
+   PICTURE: la lista de partidos misma, con números grandes colgando y marcadores.
+   COLOUR and TYPE: verde cancha dominante, papel claro, coral para avisos; Barlow Condensed + Barlow.
+   LAYOUT: banda de cancha, pestañas pegajosas, una columna de trabajo hasta 1000px. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f0,#0b120e);--ink:light-dark(#111a13,#e7efe8);--mute:light-dark(#566659,#93a697);--card:light-dark(#fff,#131d17);--rule:light-dark(#dbe3da,#26332b);--pitch:light-dark(#127038,#0f4a28);--soft:light-dark(#e5f0e7,#16271d);--acc:light-dark(#d9411f,#ff7a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cd{font-family:"Barlow Condensed","Arial Narrow",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:relative;color:#fff;overflow:hidden;background:#0d3a1f url(assets/cancha.webp) 72% 58%/cover no-repeat}
+@media(max-width:700px){.top{background-image:url(assets/cancha-s.webp);background-position:100% 45%}}
+.top::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,22,11,.82) 0%,rgba(4,22,11,.55) 45%,rgba(4,22,11,.05) 80%),linear-gradient(0deg,rgba(4,22,11,.55),transparent 55%)}
+.top .in{position:relative;max-width:1000px;margin:auto;padding:clamp(40px,7vw,76px) max(5vw,16px) 28px;display:flex;flex-wrap:wrap;gap:20px;align-items:end;justify-content:space-between;min-height:clamp(220px,30vw,300px)}
+.top h1{font-size:clamp(38px,7vw,58px);text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.top p{margin:6px 0 0;opacity:.92;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+.brand{display:flex;align-items:center;gap:clamp(12px,2.5vw,22px)}
+.brand img{width:auto;height:clamp(84px,13vw,128px);filter:drop-shadow(0 8px 20px rgba(0,0,0,.55))}
+.glass{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);box-shadow:0 8px 32px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.35);-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);border-radius:16px}
+.pick{display:flex;gap:8px;flex-wrap:wrap;padding:10px}
+.pick select{width:auto;max-width:60vw;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+.pick select option{color:#111}
+.pick .btn{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.32)}
+.pick .btn:hover{background:rgba(255,255,255,.26)}
+.pick .btn.pri{background:#fff;color:#0d3d20;border-color:#fff}
+.tabs{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);border-bottom:1px solid var(--rule)}
+.tabs .in{max-width:1000px;margin:auto;padding:0 max(5vw,16px);display:flex;gap:4px;overflow-x:auto}
+.tabs button{flex:none;min-height:48px;padding:0 14px;border:0;background:none;cursor:pointer;font-weight:600;color:var(--mute);border-bottom:3px solid transparent}
+.tabs button.on{color:var(--ink);border-color:var(--pitch)}
+main{max-width:1000px;margin:auto;padding:24px max(5vw,16px) 80px;display:grid;gap:20px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:clamp(16px,3vw,24px);display:grid;gap:16px}
+.card h2{font-size:26px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--rule);background:var(--card);cursor:pointer;font-weight:600;white-space:nowrap}
+.btn.pri{background:var(--pitch);color:#fff;border-color:transparent}
+.btn.danger{background:var(--acc);color:#fff;border-color:transparent}
+.btn.ic{min-width:44px;padding:0;font-size:18px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+input,select,textarea{min-height:44px;width:100%;border:1px solid var(--rule);border-radius:10px;background:var(--card);padding:8px 12px;font-size:16px}
+textarea{min-height:96px;resize:vertical}
+:is(.btn,input,select,textarea,.tabs button,.seg button,.fmt):focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hint{color:var(--mute);font-size:15px;margin:0}
+.err{color:var(--acc);font-weight:600;margin:0}
+.err:empty{display:none}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;max-width:min(92vw,520px);font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+#toast.show{opacity:1}
+.modal{position:fixed;inset:0;background:rgba(4,18,10,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.box{background:var(--card);border-radius:16px;padding:22px;width:min(480px,100%);display:grid;gap:14px;max-height:90vh;overflow:auto}
+.box h3{font-size:26px}
+.mrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+</style>
+<header class="top">
+  <div class="in">
+    <div class="brand"><img src="assets/logo.webp" alt="Escudo FC Torneo" width="242" height="260"><div><h1>Torneos FC</h1><p id="sub" hidden></p></div></div>
+    <div class="pick glass" id="pick"><select id="tsel" aria-label="Torneo activo"></select><button class="btn pri" data-act="share" id="shareBtn">Compartir</button><button class="btn" data-act="new">Nuevo torneo</button><button class="btn" data-act="logout" id="outBtn">Salir</button></div>
+  </div>
+</header>
+<nav class="tabs"><div class="in" id="tabs"></div></nav>
+
+<style>
+.fld{display:grid;gap:6px}
+.fld>span{font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--rule);background:var(--card);cursor:pointer;font-weight:600}
+.seg button.on{background:var(--pitch);color:#fff;border-color:transparent}
+.fmts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}
+.fmt{text-align:left;border:1px solid var(--rule);border-radius:12px;background:var(--card);padding:12px 14px;cursor:pointer;display:grid;gap:2px}
+.fmt b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:21px}
+.fmt small{color:var(--mute);font-size:14px;line-height:1.35}
+.fmt.on{border:2px solid var(--pitch);background:var(--soft)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;align-items:end}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.chk input{width:22px;min-height:22px;accent-color:var(--pitch)}
+.prow{display:grid;grid-template-columns:28px repeat(var(--c),minmax(0,1fr)) 44px;gap:8px;align-items:center}
+.prow .pn{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:20px;color:var(--mute);text-align:right}
+.plist{display:grid;gap:8px}
+.lock{background:var(--soft);border-radius:10px;padding:12px 14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.gen{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+@media(max-width:600px){.prow{grid-template-columns:22px minmax(0,1fr) 44px}.prow input:not(:first-of-type){grid-column:2}}
+</style>
+<main id="app"></main>
+
+<style>
+.sum{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.sum .big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:34px;line-height:1}
+.ok{color:var(--pitch);font-weight:600}
+:root[data-theme=dark] .ok{color:#5fd08a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ok{color:#5fd08a}}
+.champ{background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,0)),var(--pitch);color:#fff;border-radius:16px;padding:18px 22px;display:grid;gap:2px;border:1px solid rgba(255,255,255,.25);box-shadow:0 10px 30px rgba(10,60,30,.25),inset 0 1px 0 rgba(255,255,255,.35)}
+.champ .cd{font-size:clamp(28px,5vw,40px)}
+.cal{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:10px 12px}
+.row .num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:34px;line-height:1;text-align:right;color:var(--mute)}
+.row.next{border:2px solid var(--pitch)}
+.row.next .num{color:var(--pitch)}
+.row.done{background:transparent}
+.row.warn{border-left:5px solid var(--acc)}
+.meta{font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{background:var(--pitch);color:#fff;border-radius:6px;padding:1px 8px;font-size:12px}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-top:2px}
+.sd{display:grid;line-height:1.2}
+.sd.r{text-align:right}
+.nm{font-weight:600}
+.nm.ph{font-weight:500;font-style:italic;color:var(--mute)}
+.tm{font-size:13px;color:var(--mute)}
+.sc{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:26px;white-space:nowrap;text-align:center}
+.sc small{display:block;font-family:Barlow;font-size:12px;color:var(--mute)}
+.wn{font-size:13px;color:var(--acc);font-weight:600;margin-top:4px}
+.acts{display:flex;gap:6px}
+@media(max-width:640px){.row{grid-template-columns:36px minmax(0,1fr)}.row .num{font-size:26px}.acts{grid-column:1/-1;justify-content:flex-end;flex-wrap:wrap}}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:600}
+th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal;min-width:150px}
+tr.q td{background:var(--soft)}
+td.pts{font-weight:700}
+.bracket{display:flex;gap:16px;padding-bottom:6px}
+.rcol{flex:0 0 230px;display:flex;flex-direction:column;gap:12px}
+.rh{display:grid;gap:8px}
+.rc{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
+.rcol h3{font-size:20px}
+.bm{border:1px solid var(--rule);border-radius:10px;background:var(--card);overflow:hidden}
+.bm .ln{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;align-items:center}
+.bm .ln+.ln{border-top:1px solid var(--rule)}
+.bm .ln.win{background:var(--soft);font-weight:700}
+.kl{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.seg.sm button{min-height:36px;padding:0 10px;font-size:14px}
+.bm .lbl{font-size:12px;color:var(--mute);padding:6px 10px 0}
+.rs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end}
+.rs label{display:grid;gap:6px;font-weight:600}
+.rs input{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:28px;text-align:center}
+.rs b{padding-bottom:8px;font-size:24px}
+.tag.live{background:var(--acc)}
+.row.live{border:2px solid var(--acc)}
+.hero{background:var(--card);border:2px solid var(--pitch);border-radius:16px;padding:clamp(16px,3vw,26px);display:grid;gap:12px}
+.hero.on{border-color:var(--acc)}
+.heroes{display:grid;gap:12px}
+.heroes.multi{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
+.heroes.multi .nm{font-size:clamp(22px,3.4vw,28px)}
+.hero .vs{gap:16px}
+.hero .nm{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:clamp(24px,4.5vw,36px);line-height:1.05}
+.hero .sc{font-size:clamp(30px,6vw,48px)}
+.mini{list-style:none;margin:0;padding:0;display:grid}
+.mini li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--rule);align-items:center}
+.mini li:last-child{border:0}
+.mini .r{text-align:right}
+.mini .sc{font-size:20px}
+.link{display:flex;gap:8px}.link input{font-size:14px}
+ol.steps{margin:0;padding-left:20px;display:grid;gap:6px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
+.dcard{border:1px solid var(--rule);border-radius:14px;padding:14px 16px;background:linear-gradient(160deg,var(--soft),var(--card) 70%);display:grid;gap:4px;animation:pop .38s cubic-bezier(.2,.8,.3,1.2) both;animation-delay:calc(var(--i)*45ms)}
+.dcard.still{animation:none}
+.wait h2{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+.dcard small{color:var(--mute);font-size:13px}
+.dcard b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:24px;line-height:1.1}
+.chip{justify-self:start;margin-top:4px;background:var(--pitch);color:#fff;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:600}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.96)}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.two textarea{min-height:190px}
+.cnt{color:var(--mute);font-weight:500;font-size:14px}
+.vl{display:grid;gap:8px}.vl a{display:block;padding:14px 16px;border:1px solid var(--rule);border-radius:12px;background:var(--card);color:inherit;text-decoration:none;font-weight:600}
+</style>
+<div class="modal" id="modal" hidden><div class="box" id="mbox" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+<datalist id="teams"><option>Real Madrid</option><option>Barcelona</option><option>Atlético de Madrid</option><option>Manchester City</option><option>Liverpool</option><option>Arsenal</option><option>Chelsea</option><option>Manchester United</option><option>Bayern Múnich</option><option>Borussia Dortmund</option><option>PSG</option><option>Inter</option><option>Milan</option><option>Juventus</option><option>Napoli</option><option>Argentina</option><option>Brasil</option><option>Francia</option><option>España</option><option>Inglaterra</option><option>Alemania</option><option>Portugal</option></datalist>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
