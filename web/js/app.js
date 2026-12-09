@@ -185,7 +185,7 @@ function vSignup(t){
 <p class="hint">Comparte un formulario para que cada participante se inscriba con su nombre y sus equipos favoritos. La preferencia no influye en el sorteo.</p>${ctl}${list}${acts}</section>`;
 }
 /* ---------- acceso de organizador ---------- */
-const navX=()=>owner?'<button data-act="exitv">Volver a editar</button>':(sb?'<button data-act="login">Soy organizador</button>':'');
+const navX=()=>!owner&&sb?'<button data-act="login">Soy organizador</button>':'';
 function openLogin(){
   modal(`<h3>Entrar como organizador</h3><p class="hint">Escribe el código que te dieron. Este navegador lo recordará hasta que salgas.</p>
 <label class="fld"><span>Código de acceso</span><input id="codeIn" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx"></label><p class="err" id="merr"></p>
@@ -454,8 +454,7 @@ document.addEventListener('click',e=>{
   if(a==='login')return openLogin();
   if(a==='doLogin')return doLogin();
   if(a==='logout')return logout('Saliste del modo organizador.');
-  if(mode==='view'&&!['tab','hide','close','exitv'].includes(a))return;
-  if(a==='exitv'){const wasDraw=isDrawHash();location.hash='';if(wasDraw)view='draw';return}
+  if(mode==='view'&&!['tab','hide','close'].includes(a))return;
   if(a==='share')return openShare();
   if(a==='dkind'){Object.assign(D(),{kind:v,mode:v==='equipos'?'ind':'pairs',res:null});saveLocal();syncDraw(true);render();return}
   if(a==='dsrc'){const d=D();
