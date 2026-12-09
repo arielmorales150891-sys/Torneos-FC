@@ -192,7 +192,10 @@ function vSignup(t){
 <p class="hint">Comparte un formulario para que cada participante se inscriba con su nombre y sus equipos favoritos. La preferencia no influye en el sorteo.</p>${ctl}${list}${acts}</section>`;
 }
 /* ---------- acceso de organizador ---------- */
-const navX=()=>!owner&&sb?'<button data-act="login">Soy organizador</button>':'';
+/* Las vistas públicas no muestran ninguna entrada de organizador: se entra abriendo …/#organizador. */
+const isOrgHash=()=>location.hash==='#organizador';
+const navX=()=>'';
+function orgEntry(){if(!isOrgHash())return;if(owner){location.hash='';return}if(sb)openLogin()}
 function openLogin(){
   modal(`<h3>Entrar como organizador</h3><p class="hint">Escribe el código que te dieron. Este navegador lo recordará hasta que salgas.</p>
 <label class="fld"><span>Código de acceso</span><input id="codeIn" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx"></label><p class="err" id="merr"></p>
@@ -205,7 +208,7 @@ async function doLogin(){
   let r;try{r=await verifyCode(c)}catch(e){return er.textContent='No se pudo comprobar. Revisa tu conexión.'}
   if(!r.ok)return er.textContent=ERR[r.error]||'No se pudo comprobar el código.';
   code=c;setCode(c);me=r.label;owner=true;close();toast('Hola, '+me+'. Ya puedes organizar.');
-  if(viewId()||isDrawHash()){location.hash='';return}
+  if(viewId()||isDrawHash()||koId()||isOrgHash()){location.hash='';return}
   mode='own';if(unsub){try{unsub()}catch(e){}unsub=null}view='cal';ready=false;render();loadOwner();
 }
 function logout(msg){
@@ -582,12 +585,14 @@ window.addEventListener('hashchange',()=>{close();
   if(!isDrawHash())stage.stop();
   if(viewId()||koId()||isDrawHash()||signupToken()){mode='view';startView()}
   else{if(unsub){try{unsub()}catch(e){}unsub=null}mode=owner?'own':'view';if(mode==='view')startView();else{if(view!=='draw')view='cal';if(ready)render();else{render();loadOwner()}}}
+  orgEntry();
 });
 
 /* ---------- inicio ---------- */
-if(!owner){ready=true;startView()}
+if(!owner){ready=true;startView();orgEntry()}
 else{
   if(mode==='view')startView();else{render();loadOwner()}
+  orgEntry();
   /* el código guardado pudo ser revocado */
   verifyCode(code).then(r=>{if(r.ok)me=r.label;else if(r.error==='codigo_invalido')logout('Tu código ya no es válido. Pide uno nuevo al organizador.')},()=>{});
 }
