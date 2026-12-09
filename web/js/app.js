@@ -1,4 +1,4 @@
-/* Interfaz de Torneos FC: vistas y eventos del prototipo; el almacenamiento pasa a Supabase (datos.js). */
+/* Interfaz de Torneos: vistas y eventos del prototipo; el almacenamiento pasa a Supabase (datos.js). */
 import {LET,uid,esc,shuffle,lines,clean,blank,newPart,FMT,part,label,byId,played,sorted,res,leg2,winner,agg,srcLabel,nameOf,mKeys,hits,deps,table,seedOrder,roundName,legsOf,setLegs,valid,estimate,generate,optimize,champion,MAXLIVE,liveIds,liveL,clash,needPens,blocked,resolvedCount} from './logica.js';
 import {sb,getCode,setCode,tok,verifyCode,saveTournament,deleteTournament,saveDraw,listTournaments,getTournament,getDraw,watch,ERR,
   listRegistrations,signupStatus,setSignup,deleteRegistration} from './datos.js';
@@ -383,7 +383,7 @@ function render(){
   const kmode=!tk&&mode==='view'&&!!koId();document.body.classList.toggle('kmode',kmode);
   if(kmode){pick.hidden=true;$('#tabs').innerHTML='';$('#app').innerHTML=bracket.html({t:vt,msg:vMsg,at:vAt});
     document.title=(vt?vt.name+' · ':'')+'Llaves en vivo';return}
-  if(document.title!=='Torneos FC'&&!kmode)document.title='Torneos FC';
+  if(document.title!=='Torneos'&&!kmode)document.title='Torneos';
   if(tk){pick.hidden=true;$('#tabs').innerHTML='';let el=$('#signup');if(!el){$('#app').innerHTML='<div id="signup"></div>';el=$('#signup')}signup.show(el,tk);return}
   if(mode==='view'||!ready){
     pick.hidden=true;const t=vt;
