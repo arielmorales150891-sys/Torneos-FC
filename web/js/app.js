@@ -5,6 +5,7 @@ import {sb,getCode,setCode,tok,verifyCode,saveTournament,deleteTournament,saveDr
 import {KINDS,kindOf,sortear,prefTeams} from './sorteo.js';
 import {createStage} from './sorteo-vivo.js';
 import {createSignup} from './inscripcion.js';
+import {createBracket} from './llaves.js';
 
 const KEY='fc-torneos-v2';
 const $=s=>document.querySelector(s);
@@ -14,11 +15,16 @@ try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&typeof d
 /* modo: 'own' = organizador (edita, con código); 'view' = participantes (solo lectura, en vivo) */
 const viewId=()=>{const h=location.hash.slice(1);return /^ver-[a-z0-9]+$/.test(h)?h.slice(4):null};
 const isDrawHash=()=>location.hash==='#sorteo';
+const koId=()=>{const m=location.hash.match(/^#llaves-([a-z0-9]+)$/);return m?m[1]:null};
 const signupToken=()=>{const m=location.hash.match(/^#inscripcion-([a-z0-9]{16})$/);return m?m[1]:null};
 const stage=createStage(),signup=createSignup();
+const bracket=createBracket();
+/* Las llaves a pantalla completa se recalculan al girar el celular, cambiar el tamaño o entrar en pantalla completa. */
+let krt=null;const kfit=()=>{if(document.body.classList.contains('kmode')){clearTimeout(krt);krt=setTimeout(render,120)}};
+window.addEventListener('resize',kfit);document.addEventListener('fullscreenchange',kfit);
 let vd=null,vdOk=false,dst=null;
 let code=getCode(),me='',owner=!!code&&!!sb;
-let mode=(viewId()||isDrawHash()||signupToken()||!owner)?'view':'own',vt=null,vList=null,vMsg='Cargando torneo…',vAt=null,unsub=null,ownUnsub=null,sync='',ready=false,stale=false;
+let mode=(viewId()||koId()||isDrawHash()||signupToken()||!owner)?'view':'own',vt=null,vList=null,vMsg='Cargando torneo…',vAt=null,unsub=null,ownUnsub=null,sync='',ready=false,stale=false;
 const ver=new Map(); /* id del torneo → updated_at leído del servidor (token de versión) */
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify({cur:db.cur}))}catch(e){}};
 const save=()=>{if(mode==='view')return;const t=T();if(t){t.upd=Date.now();t.sample=false}saveLocal();queueSync(t)};
@@ -95,7 +101,8 @@ function startView(){
     unsub=watch('draws','id=eq.actual',load,load);load();
     return}
   render();
-  const id=viewId(),tm=setTimeout(()=>{if(!vt&&!vList){vMsg='No se pudo cargar. Revisa el enlace y tu conexión.';render()}},10000);
+  if(koId())bracket.reset();
+  const id=viewId()||koId(),tm=setTimeout(()=>{if(!vt&&!vList){vMsg='No se pudo cargar. Revisa el enlace y tu conexión.';render()}},10000);
   if(id){
     let lt=null;
     const load=()=>getTournament(id).then(r=>{clearTimeout(tm);
@@ -295,7 +302,7 @@ function vKO(t,ro){
     const nm=roundName(Math.pow(2,R-r+1));
     cols+=`<div class="rcol"><div class="rh"><h3>${esc(nm)}</h3>${ctl(String(r),'')}</div><div class="rc">${ms.map(card).join('')}${th?`<div class="rh">${ctl('third','3er lugar')}</div>`+card(th):''}</div></div>`}
   const ch=champion(t);
-  return `${ch?`<div class="champ"><span>Campeón</span><span class="cd">${esc(label(t,ch))}</span></div>`:''}<section class="card"><h2>Llaves</h2>${ro?'':'<p class="hint">Elige por ronda si se juega a 1 partido o ida y vuelta. Puedes cambiarlo con el torneo en curso mientras la ronda siguiente no tenga resultados. En ida y vuelta gana el global; si empata, penales en la vuelta.</p>'}<div class="scroll"><div class="bracket">${cols}</div></div></section>`;
+  return `${ch?`<div class="champ"><span>Campeón</span><span class="cd">${esc(label(t,ch))}</span></div>`:''}<section class="card"><div class="sum"><h2>Llaves</h2>${t.sample?'':`<a class="btn pri lk" href="#llaves-${esc(t.id)}" target="_blank" rel="noopener">Abrir llaves en vivo ↗</a>`}</div>${ro?'':'<p class="hint">Elige por ronda si se juega a 1 partido o ida y vuelta. Puedes cambiarlo con el torneo en curso mientras la ronda siguiente no tenga resultados. En ida y vuelta gana el global; si empata, penales en la vuelta.</p>'}<div class="scroll"><div class="bracket">${cols}</div></div></section>`;
 }
 function drawCards(r,anim){
   return `<div class="dgrid">${r.units.map((u,i)=>`<div class="dcard${anim?'':' still'}" style="--i:${i}"><small>${r.pairs?'Pareja':'Participante'} ${i+1}</small><b>${esc((u.p||[]).join(' / '))}</b>${u.team?`<span class="chip">${esc(u.team)}</span>`:''}</div>`).join('')}</div>
@@ -377,6 +384,10 @@ function render(){
   const pick=$('#pick'),sub=$('#sub'),tk=signupToken();
   document.body.classList.toggle('fmode',!!tk);
   document.body.classList.toggle('smode',!tk&&mode==='view'&&isDrawHash());
+  const kmode=!tk&&mode==='view'&&!!koId();document.body.classList.toggle('kmode',kmode);
+  if(kmode){pick.hidden=true;$('#tabs').innerHTML='';$('#app').innerHTML=bracket.html({t:vt,msg:vMsg,at:vAt});
+    document.title=(vt?vt.name+' · ':'')+'Llaves en vivo';return}
+  if(document.title!=='Torneos FC'&&!kmode)document.title='Torneos FC';
   if(tk){pick.hidden=true;$('#tabs').innerHTML='';let el=$('#signup');if(!el){$('#app').innerHTML='<div id="signup"></div>';el=$('#signup')}signup.show(el,tk);return}
   if(mode==='view'||!ready){
     pick.hidden=true;const t=vt;
@@ -454,6 +465,7 @@ document.addEventListener('click',e=>{
   if(a==='login')return openLogin();
   if(a==='doLogin')return doLogin();
   if(a==='logout')return logout('Saliste del modo organizador.');
+  if(a==='kfull'){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});return}
   if(mode==='view'&&!['tab','hide','close'].includes(a))return;
   if(a==='share')return openShare();
   if(a==='dkind'){Object.assign(D(),{kind:v,mode:v==='equipos'?'ind':'pairs',res:null});saveLocal();syncDraw(true);render();return}
@@ -568,7 +580,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
 
 window.addEventListener('hashchange',()=>{close();
   if(!isDrawHash())stage.stop();
-  if(viewId()||isDrawHash()||signupToken()){mode='view';startView()}
+  if(viewId()||koId()||isDrawHash()||signupToken()){mode='view';startView()}
   else{if(unsub){try{unsub()}catch(e){}unsub=null}mode=owner?'own':'view';if(mode==='view')startView();else{if(view!=='draw')view='cal';if(ready)render();else{render();loadOwner()}}}
 });
 

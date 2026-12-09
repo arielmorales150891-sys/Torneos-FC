@@ -130,3 +130,8 @@ Se prueban con `npm run test:sql`: levanta un Postgres temporal, simula lo que S
 ### Pendiente
 
 - Ubicación de los respaldos JSON del prototipo.
+
+## Llaves en vivo a pantalla completa
+- La pestaña Llaves (organizador y participantes) tiene «Abrir llaves en vivo», que abre `#llaves-<id>` en una ventana aparte. Esa vista muestra solo el cuadro, con el logo y el nombre del torneo arriba, y se actualiza por Realtime igual que la vista de participantes. No aparece en el torneo de ejemplo, que no está guardado.
+- Cuadro en árbol con conectores, columnas por ronda y tamaño de letra calculado para que quepa en la pantalla. Un partido que recibe un pase libre se alinea con su siguiente partido. Si las columnas quedarían de menos de 150 px (celular vertical con muchas rondas), se muestra una lista por ronda, de la final hacia atrás.
+- Marca los partidos «En juego», el ganador de cada llave, el global y los penales, y destaca un instante el marcador que acaba de cambiar. Muestra al campeón sobre la final y el 3er lugar debajo. Tiene un botón de pantalla completa donde el navegador lo permite.
