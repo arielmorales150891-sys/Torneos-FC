@@ -20,6 +20,15 @@ export const verifyCode=code=>rpc('verify_code',{p_code:code});
 export const saveTournament=(code,id,data,base)=>rpc('save_tournament',{p_code:code,p_id:id,p_data:data,p_base:base||null});
 export const deleteTournament=(code,id)=>rpc('delete_tournament',{p_code:code,p_id:id});
 export const saveDraw=(code,data)=>rpc('save_draw',{p_code:code,p_data:data});
+export const signupStatus=(code,tid)=>rpc('signup_status',{p_code:code,p_tournament:tid});
+export const setSignup=(code,tid,open)=>rpc('set_signup',{p_code:code,p_tournament:tid,p_open:open});
+export const deleteRegistration=(code,id)=>rpc('delete_registration',{p_code:code,p_id:id});
+export const signupInfo=tok=>rpc('signup_info',{p_token:tok});
+export const register=(tok,name,teams)=>rpc('register',{p_token:tok,p_name:name,p_teams:teams});
+export async function listRegistrations(tid){
+  const {data,error}=await sb.from('registrations').select('id,tournament_id,name,teams,created_at').eq('tournament_id',tid).order('created_at');
+  if(error)throw error;return data;
+}
 
 export async function listTournaments(full){
   const {data,error}=await sb.from('tournaments').select(full?'id,name,data,updated_at':'id,name').order('name');
@@ -48,4 +57,5 @@ export const ERR={
   demasiados_intentos:'Demasiados intentos fallidos. Espera unos minutos y vuelve a probar.',
   datos_invalidos:'Los datos del torneo no son válidos.',
   demasiado_grande:'El torneo es demasiado grande para guardarlo.',
+  no_existe:'El torneo todavía no está guardado; espera un momento y vuelve a intentar.',
 };

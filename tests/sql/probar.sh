@@ -16,4 +16,6 @@ trap cleanup EXIT
 run() { psql -X -q -v ON_ERROR_STOP=1 -h "$tmp" -U postgres -d postgres "$@"; }
 run -f "$raiz/tests/sql/stub_supabase.sql"
 for f in "$raiz"/supabase/migrations/*.sql; do run -f "$f"; done
-run -t -A -f "$raiz/tests/sql/acceso.sql" | grep -E '^OK|FALLA' || { echo "Faltó el mensaje final"; exit 1; }
+for t in acceso inscripciones; do
+  run -t -A -f "$raiz/tests/sql/$t.sql" | grep -E '^OK|FALLA' || { echo "Faltó el mensaje final de $t.sql"; exit 1; }
+done

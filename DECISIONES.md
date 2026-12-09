@@ -83,7 +83,48 @@ Se prueban con `npm run test:sql`: levanta un Postgres temporal, simula lo que S
 - Orden de la lista de torneos: por nombre.
 - El modal «Respaldo» está disponible también antes de generar el calendario, para poder importar.
 
+## 2026-12-09 · Inscripciones, modos de sorteo y sorteo en vivo animado
+
+### Inscripciones
+
+- **Excepción deliberada a «escritura solo con código»**, pedida por el usuario: `register()` deja inscribirse sin código. A cambio exige:
+  - el token secreto del enlace (16 caracteres, unos 79 bits; va en el `#` de la URL, que no llega a ningún servidor);
+  - que las inscripciones de ese torneo estén abiertas;
+  - un límite de 60 intentos por hora y por IP, generoso porque en una misma casa o local todos comparten la IP;
+  - un máximo de 200 inscritos por torneo.
+- Migración `…05_inscripciones.sql`:
+  - `public.registrations` (lectura pública, en Realtime);
+  - `private.signups` (estado y token del formulario de cada torneo);
+  - `private.signup_hits` (intentos por IP).
+- Al borrar un torneo se borran sus inscritos y su formulario (`on delete cascade`).
+- RPC del organizador, con código: `signup_status`, `set_signup` (abrir o cerrar; reabrir conserva el enlace), `delete_registration`.
+- RPC públicas del formulario: `signup_info`, `register`.
+- Nombres únicos por torneo sin distinguir mayúsculas. Equipos de preferencia: máximo 3, sin vacíos ni repetidos, en el orden elegido.
+- El formulario (`#inscripcion-<token>`) oculta el encabezado de la app, muestra el logo arriba y está pensado para el celular. Recuerda en el dispositivo a quién ya inscribió.
+- Configurar → «Inscripciones»: abrir o cerrar, copiar el enlace, ver y quitar inscritos en vivo.
+  - «Agregar inscritos a participantes» agrega solo los nombres que faltan y no asigna equipos.
+  - «Usar en el sorteo» lleva al sorteo con esas inscripciones como origen.
+
+### Sorteo
+
+- La lógica salió de `app.js` a `web/js/sorteo.js`, con pruebas en `tests/sorteo.test.js` (incluida una de reparto uniforme).
+- «Qué sortear»: parejas y equipos, solo parejas o solo equipos. Reemplaza a «Modalidad»; los sorteos guardados antes se interpretan con `kindOf()`.
+- «Origen de los nombres»: desde cero o las inscripciones de un torneo. En el segundo caso la lista se llena sola y se actualiza con cada inscripción.
+- Las preferencias **no** influyen en el reparto. «Usar equipos preferidos» solo arma el bombo con los equipos que pidieron, del más pedido al menos pedido; el reparto sigue siendo al azar.
+- Los guardados del sorteo van en fila: dos guardados casi simultáneos podían llegar en desorden y el viejo pisaba al nuevo (lo detectó la prueba en el navegador).
+- «Limpiar todo» ya no reinicia el número de sorteo, para que los espectadores reconozcan el siguiente como nuevo.
+
+### Sorteo en vivo (`web/js/sorteo-vivo.js`)
+
+- Escenario oscuro tipo transmisión: cuenta regresiva 3-2-1, rodillos que giran y frenan sobre cada nombre y luego sobre el equipo, y la tarjeta pasa a la grilla. Barra de progreso y botón «Saltar animación».
+- Se anima cuando llega un sorteo nuevo mientras se mira, o al abrir la página si el sorteo tiene menos de 3 minutos. Con «reducir movimiento» se revela sin efectos.
+- El módulo maneja su propio DOM: `render()` no lo interrumpe.
+- En `#sorteo` el encabezado se compacta para que la revelación quepa en la pantalla del celular.
+
+### Diseño
+
+- Degradado general en un `body::before` fijo: verde cancha arriba a la izquierda y un toque coral a la derecha, en claro y oscuro con `light-dark()`. El formulario usa una versión más intensa.
+
 ### Pendiente
 
 - Ubicación de los respaldos JSON del prototipo.
-- En Settings → Pages del repositorio, cambiar la fuente a «GitHub Actions» antes de fusionar en `main` (hoy Pages sirve el `index.html` de la raíz, que pasó a `prototipo/`).
