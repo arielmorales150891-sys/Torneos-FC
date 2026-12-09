@@ -68,7 +68,7 @@ Se prueban con `npm run test:sql`: levanta un Postgres temporal, simula lo que S
 - Sin código: vista pública (lista, `#ver-<id>` en vivo, `#sorteo`). Con código: modo organizador del prototipo.
 - El código se recuerda en `localStorage` (`fc-codigo`) con botón «Salir».
 - Enlace para compartir: la URL de GitHub Pages con `#ver-<id>`.
-- El torneo de ejemplo es local y no se publica.
+- No hay torneo de ejemplo. Sin torneos, el organizador ve «Todavía no hay torneos» con «Crear torneo» e «Importar respaldo», y puede usar el Sorteo.
 - Importación desde el modal «Respaldo»: acepta un torneo suelto o el volcado completo `{cur, list, draw}` de `fc-torneos-v1`. Si el id existe, recibe uno nuevo. Los respaldos no se suben al repositorio (tienen nombres reales).
 
 ## 2026-12-09 · Proyecto Supabase y app

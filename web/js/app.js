@@ -27,13 +27,13 @@ let code=getCode(),me='',owner=!!code&&!!sb;
 let mode=(viewId()||koId()||isDrawHash()||signupToken()||!owner)?'view':'own',vt=null,vList=null,vMsg='Cargando torneo…',vAt=null,unsub=null,ownUnsub=null,sync='',ready=false,stale=false;
 const ver=new Map(); /* id del torneo → updated_at leído del servidor (token de versión) */
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify({cur:db.cur}))}catch(e){}};
-const save=()=>{if(mode==='view')return;const t=T();if(t){t.upd=Date.now();t.sample=false}saveLocal();queueSync(t)};
+const save=()=>{if(mode==='view')return;const t=T();if(t)t.upd=Date.now();saveLocal();queueSync(t)};
 const T=()=>mode==='view'?vt:db.list.find(t=>t.id===db.cur);
 const D=()=>db.draw||(db.draw={mode:'ind',kind:'equipos',src:'',names:'',teams:'',rep:false,res:null,n:0});
 
 /* ---------- sincronización con Supabase ---------- */
 const pend=new Set();let st=null,busy=false;
-function queueSync(t){if(!sb||!owner||!t||t.sample)return;pend.add(t.id);clearTimeout(st);sync='saving';syncTxt();st=setTimeout(flush,700)}
+function queueSync(t){if(!sb||!owner||!t)return;pend.add(t.id);clearTimeout(st);sync='saving';syncTxt();st=setTimeout(flush,700)}
 async function flush(){
   if(busy){clearTimeout(st);st=setTimeout(flush,500);return}busy=true;let retry=0;
   for(const id of [...pend]){pend.delete(id);const t=db.list.find(x=>x.id===id);if(!t)continue;
@@ -78,13 +78,13 @@ async function loadOwner(){
   if(ownUnsub){ownUnsub();ownUnsub=null}
   try{
     const [rows,dr]=await Promise.all([listTournaments(true),getDraw()]);
-    const local=db.list.filter(x=>!ver.has(x.id)&&!x.sample);
+    const local=db.list.filter(x=>!ver.has(x.id));
     db.list=[];ver.clear();
     rows.forEach(r=>{const t=clean(r.data);if(t){db.list.push(t);ver.set(t.id,r.updated_at)}});
     local.forEach(t=>{db.list.push(t);queueSync(t)});
     if(dr&&dr.data&&!db.draw)db.draw=dr.data;
-    sampleIfEmpty();if(!T())db.cur=db.list[0].id;
-  }catch(e){if(!db.list.length)sampleIfEmpty();toast('No se pudieron cargar los torneos. Revisa tu conexión.')}
+    if(!T()&&db.list.length)db.cur=db.list[0].id;
+  }catch(e){toast('No se pudieron cargar los torneos. Revisa tu conexión.')}
   ready=true;render();
   ownUnsub=watch('tournaments',null,p=>{const id=(p.new&&p.new.id)||(p.old&&p.old.id);if(id)onRemote(id)},null);
   if(regUnsub)regUnsub();
@@ -145,12 +145,12 @@ function refreshSrc(now){
 }
 async function ensureSaved(t){
   if(ver.has(t.id))return true;
-  t.sample=false;pend.add(t.id);clearTimeout(st);
+  pend.add(t.id);clearTimeout(st);
   for(let i=0;i<30&&!ver.has(t.id);i++){if(!busy&&pend.has(t.id))await flush();else await new Promise(r=>setTimeout(r,200))}
   return ver.has(t.id);
 }
 async function toggleSignup(t,open){
-  if(!t||!sb||t.sample)return;
+  if(!t||!sb)return;
   if(open&&!(await ensureSaved(t)))return toast('No se pudo guardar el torneo. Revisa tu conexión.');
   let r;try{r=await setSignup(code,t.id,open)}catch(e){return toast('No se pudo cambiar. Revisa tu conexión.')}
   if(!r.ok){if(r.error==='codigo_invalido')return logout('Tu código ya no es válido. Pide uno nuevo al organizador.');return toast(ERR[r.error]||'No se pudo cambiar el estado de las inscripciones.')}
@@ -175,7 +175,6 @@ function addRegs(t){
 }
 function vSignup(t){
   if(!sb)return '';
-  if(t.sample)return '<section class="card"><h2>Inscripciones</h2><p class="hint">Haz cualquier cambio en este torneo de ejemplo, o crea uno nuevo, para guardarlo y poder abrir inscripciones.</p></section>';
   if(!sup.has(t.id))loadSup(t.id);
   if(regs.get(t.id)===undefined)loadRegs(t.id);
   const s=sup.get(t.id),rs=regs.get(t.id),url=s&&s.token?shareBase()+'#inscripcion-'+s.token:'';
@@ -217,17 +216,11 @@ function logout(msg){
   if(regUnsub){regUnsub();regUnsub=null}regs.clear();sup.clear();
   db={cur:db.cur,list:[]};mode='view';close();startView();if(msg)toast(msg);
 }
-function sampleIfEmpty(){
-  if(db.list.length)return;
-  const t=blank('Torneo de ejemplo');t.format='leagueko';t.koSize=4;t.sample=true;
-  [['Diego','Real Madrid'],['Kevin','Barcelona'],['Andrés','Liverpool'],['José','Manchester City'],['Luis','PSG'],['Pablo','Bayern Múnich']].forEach(([n,tm])=>t.parts.push({...newPart(),p1:n,team:tm}));
-  generate(t);db.list.push(t);db.cur=t.id;
-}
 /* respaldo del prototipo: un torneo suelto o el volcado completo {cur, list, draw} */
 function importBackup(txt){
   const d=JSON.parse(txt),items=d&&Array.isArray(d.list)?d.list:[d],out=[];
   for(const x of items){const t=clean(x&&typeof x==='object'?JSON.parse(JSON.stringify(x)):null);if(!t)continue;
-    t.id=uid();t.name=(t.name||'Torneo')+' (importado)';delete t.sample;out.push(t)}
+    t.id=uid();t.name=(t.name||'Torneo')+' (importado)';out.push(t)}
   if(!out.length)throw 0;return out;
 }
 
@@ -305,7 +298,7 @@ function vKO(t,ro){
     const nm=roundName(Math.pow(2,R-r+1));
     cols+=`<div class="rcol"><div class="rh"><h3>${esc(nm)}</h3>${ctl(String(r),'')}</div><div class="rc">${ms.map(card).join('')}${th?`<div class="rh">${ctl('third','3er lugar')}</div>`+card(th):''}</div></div>`}
   const ch=champion(t);
-  return `${ch?`<div class="champ"><span>Campeón</span><span class="cd">${esc(label(t,ch))}</span></div>`:''}<section class="card"><div class="sum"><h2>Llaves</h2>${t.sample?'':`<a class="btn pri lk" href="#llaves-${esc(t.id)}" target="_blank" rel="noopener">Abrir llaves en vivo ↗</a>`}</div>${ro?'':'<p class="hint">Elige por ronda si se juega a 1 partido o ida y vuelta. Puedes cambiarlo con el torneo en curso mientras la ronda siguiente no tenga resultados. En ida y vuelta gana el global; si empata, penales en la vuelta.</p>'}<div class="scroll"><div class="bracket">${cols}</div></div></section>`;
+  return `${ch?`<div class="champ"><span>Campeón</span><span class="cd">${esc(label(t,ch))}</span></div>`:''}<section class="card"><div class="sum"><h2>Llaves</h2><a class="btn pri lk" href="#llaves-${esc(t.id)}" target="_blank" rel="noopener">Abrir llaves en vivo ↗</a></div>${ro?'':'<p class="hint">Elige por ronda si se juega a 1 partido o ida y vuelta. Puedes cambiarlo con el torneo en curso mientras la ronda siguiente no tenga resultados. En ida y vuelta gana el global; si empata, penales en la vuelta.</p>'}<div class="scroll"><div class="bracket">${cols}</div></div></section>`;
 }
 function drawCards(r,anim){
   return `<div class="dgrid">${r.units.map((u,i)=>`<div class="dcard${anim?'':' still'}" style="--i:${i}"><small>${r.pairs?'Pareja':'Participante'} ${i+1}</small><b>${esc((u.p||[]).join(' / '))}</b>${u.team?`<span class="chip">${esc(u.team)}</span>`:''}</div>`).join('')}</div>
@@ -313,10 +306,10 @@ ${r.left?`<p class="err">${esc(r.left)} quedó sin pareja (número impar de nomb
 }
 function vDraw(){
   const d=D(),k=kindOf(d),pairs=k!=='equipos',useT=k!=='parejas',names=lines(d.names),teams=lines(d.teams),units=pairs?Math.floor(names.length/2):names.length,t=T();
-  const srcT=d.src?db.list.find(x=>x.id===d.src&&!x.sample):null;
+  const srcT=d.src?db.list.find(x=>x.id===d.src):null;
   if(d.src&&!srcT)d.src='';
   if(srcT&&regs.get(srcT.id)===undefined)loadRegs(srcT.id);
-  const rs=srcT?regs.get(srcT.id):null,pubs=db.list.filter(x=>!x.sample);
+  const rs=srcT?regs.get(srcT.id):null,pubs=db.list;
   const r=d.res;
   const res=r?`<section class="card"><div class="sum"><h2>Resultado · sorteo #${d.n}</h2><div class="seg"><button class="btn pri" data-act="ddraw">Volver a sortear</button><button class="btn" data-act="dcopy">Copiar</button>${t&&!t.started?'<button class="btn" data-act="duse">Usar en el torneo activo</button>':''}<button class="btn" data-act="dclear">Borrar sorteo</button></div></div>
 ${drawCards(r,true)}</section>`:'';
@@ -415,8 +408,15 @@ function render(){
     return;
   }
   pick.hidden=false;sub.hidden=true;sub.textContent='';
-  if(!T()){if(!db.list.length)db.list.push(blank('Torneo 1'));db.cur=db.list[0].id}
+  if(!T()&&db.list.length)db.cur=db.list[0].id;
   const t=T();
+  if(!t){ /* sin torneos todavía: crear el primero, importar un respaldo o ir al sorteo */
+    $('#tsel').hidden=true;$('#shareBtn').hidden=true;$('#outBtn').title=me?'Salir ('+me+')':'Salir';
+    if(view!=='draw')view='home';
+    $('#tabs').innerHTML=[['home','Torneos'],['draw','Sorteo']].map(([k,v])=>`<button class="${k===view?'on':''}" data-act="tab" data-v="${k}">${v}</button>`).join('');
+    $('#app').innerHTML=view==='draw'?vDraw():`<section class="card empty"><h2>Todavía no hay torneos</h2><p class="hint">Crea tu primer torneo para armar el calendario, abrir inscripciones y compartirlo con los participantes.</p><div class="seg"><button class="btn pri" data-act="new">Crear torneo</button><button class="btn" data-act="impopen">Importar respaldo</button></div></section>`;
+    syncTxt();return}
+  $('#tsel').hidden=false;
   $('#tsel').innerHTML=db.list.map(x=>`<option value="${esc(x.id)}" ${x.id===t.id?'selected':''}>${esc(x.name||'Sin nombre')}</option>`).join('');
   $('#shareBtn').hidden=!t.started;$('#outBtn').title=me?'Salir ('+me+')':'Salir';
   const tabs=[['setup','Configurar']];
@@ -429,7 +429,7 @@ function render(){
 }
 function openShare(){
   const t=T(),url=shareBase()+'#ver-'+t.id;
-  if(sb&&owner){t.sample=false;queueSync(t);clearTimeout(st);flush()}
+  if(sb&&owner){queueSync(t);clearTimeout(st);flush()}
   modal(`<h3>Compartir con participantes</h3>
 <p class="hint">Verán «${esc(t.name)}» en solo lectura: partido en juego, próximos, resultados, tabla y llaves. Se actualiza solo cada vez que guardas.</p>
 <div class="link"><input id="slink" readonly value="${esc(url)}" aria-label="Enlace para participantes"><button class="btn pri" data-act="copyLink">Copiar</button></div>
@@ -474,8 +474,8 @@ document.addEventListener('click',e=>{
   if(a==='dkind'){Object.assign(D(),{kind:v,mode:v==='equipos'?'ind':'pairs',res:null});saveLocal();syncDraw(true);render();return}
   if(a==='dsrc'){const d=D();
     if(!v){d.src='';d.title='';syncDraw();render();return}
-    const pubs=db.list.filter(x=>!x.sample);if(!pubs.length)return toast('Primero crea un torneo y abre sus inscripciones.');
-    const st=t&&!t.sample?t:pubs[0];d.src=st.id;d.title=st.name||'';loadRegs(d.src);refreshSrc(true);syncDraw();render();return}
+    const pubs=db.list;if(!pubs.length)return toast('Primero crea un torneo y abre sus inscripciones.');
+    const st=t||pubs[0];d.src=st.id;d.title=st.name||'';loadRegs(d.src);refreshSrc(true);syncDraw();render();return}
   if(a==='dpref'){const d=D(),rs=regs.get(d.src);if(!Array.isArray(rs))return;const pt=prefTeams(rs);
     if(!pt.length)return toast('Los inscritos no eligieron equipos.');
     d.teams=pt.join('\n');saveLocal();syncDraw();render();toast(`${pt.length} equipos preferidos en el bombo. El reparto sigue siendo al azar.`);return}
@@ -527,7 +527,7 @@ ${sb?'':'<p class="err">Sin conexión con la base de datos: el sorteo no se ver�
   else if(a==='reset')ask('¿Reiniciar el torneo?','Se borran el calendario y todos los resultados. Los participantes se mantienen.','doReset','Reiniciar');
   else if(a==='doReset'){Object.assign(t,{matches:[],started:false,groupsMap:null,proof:null});view='setup';save();close();render()}
   else if(a==='del')ask('¿Borrar este torneo?',`Se elimina «${esc(t.name)}» con todos sus datos.`,'doDel','Borrar');
-  else if(a==='doDel'){if(sb&&owner&&!t.sample)delRemote(t.id);db.list=db.list.filter(x=>x.id!==t.id);db.cur=null;save();close();render()}
+  else if(a==='doDel'){if(sb&&owner)delRemote(t.id);db.list=db.list.filter(x=>x.id!==t.id);db.cur=null;save();close();render()}
   else if(a==='opt'){optimize(t);save();render();toast('Partidos pendientes reordenados.')}
   else if(a==='hide'){hidePlayed=!hidePlayed;render()}
   else if(a==='up'||a==='down'){
@@ -552,6 +552,9 @@ ${sb?'':'<p class="err">Sin conexión con la base de datos: el sorteo no se ver�
   else if(a==='backup'){
     modal(`<h3>Respaldo</h3><p class="hint">Los torneos se guardan en línea. Copia este texto si quieres un respaldo aparte.</p><textarea id="bk" readonly>${esc(JSON.stringify(t))}</textarea><div class="mrow"><button class="btn" data-act="copy">Copiar</button></div>
 <label class="fld"><span>Importar un respaldo</span><textarea id="imp" placeholder="Pega aquí el texto de un respaldo"></textarea></label><p class="hint">Sirve un torneo suelto o el respaldo completo del prototipo; cada torneo entra como nuevo.</p><p class="err" id="merr"></p><div class="mrow"><button class="btn" data-act="close">Cerrar</button><button class="btn pri" data-act="imp">Importar como torneo nuevo</button></div>`);
+  }
+  else if(a==='impopen'){
+    modal(`<h3>Importar respaldo</h3><label class="fld"><span>Texto del respaldo</span><textarea id="imp" placeholder="Pega aquí el texto de un respaldo"></textarea></label><p class="hint">Sirve un torneo suelto o el respaldo completo del prototipo; cada torneo entra como nuevo.</p><p class="err" id="merr"></p><div class="mrow"><button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="imp">Importar</button></div>`);
   }
   else if(a==='copy'){const x=$('#bk');x.select();(navigator.clipboard?navigator.clipboard.writeText(x.value):Promise.reject()).then(()=>toast('Copiado.'),()=>toast('Seleccionado: cópialo con Ctrl+C.'))}
   else if(a==='imp'){
