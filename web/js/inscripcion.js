@@ -47,8 +47,8 @@ export function createSignup(){
 
   function draw(){
     if(!root)return;
-    const head=`<header class="fhead"><img src="assets/logo.webp" alt="Torneos FC" width="242" height="260">
-<p class="fkick">Inscripción</p><h1>${esc(info?info.name||'Torneo':'Torneos FC')}</h1>
+    const head=`<header class="fhead"><img src="assets/logo.webp" alt="Logo de Torneos" width="242" height="260">
+<p class="fkick">Inscripción</p><h1>${esc(info?info.name||'Torneo':'Torneos')}</h1>
 ${info?`<p class="fmeta"><span class="fdot${info.open?'':' off'}"></span>${info.open?'Inscripciones abiertas':'Inscripciones cerradas'} · ${info.count} ${info.count===1?'inscrito':'inscritos'}</p>`:''}</header>`;
     let body;
     if(loading)body='<div class="gcard"><p class="hint">Cargando…</p></div>';

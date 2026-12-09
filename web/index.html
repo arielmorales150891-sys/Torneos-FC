@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Torneos FC</title>
+<title>Torneos</title>
 <meta name="description" content="Organizador de torneos de EA FC: calendario sin partidos seguidos, resultados, posiciones, llaves y sorteo en vivo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,7 +70,7 @@ textarea{min-height:96px;resize:vertical}
 </style>
 <header class="top">
   <div class="in">
-    <div class="brand"><img src="assets/logo.webp" alt="Escudo FC Torneo" width="242" height="260"><div><h1>Torneos FC</h1><p id="sub" hidden></p></div></div>
+    <div class="brand"><img src="assets/logo.webp" alt="Logo de Torneos" width="242" height="260"><div><h1>Torneos</h1><p id="sub" hidden></p></div></div>
     <div class="pick glass" id="pick"><select id="tsel" aria-label="Torneo activo"></select><button class="btn pri" data-act="share" id="shareBtn">Compartir</button><button class="btn" data-act="new">Nuevo torneo</button><button class="btn" data-act="logout" id="outBtn">Salir</button></div>
   </div>
 </header>
@@ -206,6 +206,11 @@ main>.gen .hint,main>.hint,main>.cal>.hint{color:rgba(255,255,255,.75)}
 main>.gen .err,main>.err{color:#ffa38c}
 :root[data-theme=dark] .card{border-color:rgba(255,255,255,.09)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .card{border-color:rgba(255,255,255,.09)}}
+/* Barra del organizador: ocupa todo el ancho disponible; el selector crece y los botones se reparten el resto */
+.pick{flex:1 1 100%;box-sizing:border-box;flex-wrap:nowrap}
+.pick select{flex:1 1 auto;min-width:0;max-width:none}
+.pick .btn{flex:0 0 auto}
+@media(max-width:560px){.pick{flex-wrap:wrap}.pick select{flex:1 1 100%}.pick .btn{flex:1 1 0;padding:0 6px;font-size:15px}}
 .tag.off{background:var(--mute)}
 .btn.lk{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 

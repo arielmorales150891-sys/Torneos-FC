@@ -2,7 +2,7 @@
    proyectarse en una TV o dejarse abierto en el celular. Se actualiza con Realtime como la vista de participantes. */
 import {esc,part,label,byId,played,res,leg2,winner,agg,srcLabel,roundName,champion,liveIds} from './logica.js';
 
-const LOGO='<img src="assets/logo.webp" alt="Torneos FC" width="242" height="260">';
+const LOGO='<img src="assets/logo.webp" alt="Logo de Torneos" width="242" height="260">';
 
 export function createBracket(){
   let prev=new Map(); /* línea → marcador mostrado, para destacar lo que acaba de cambiar */
@@ -72,7 +72,7 @@ ${line(t,m,m.A,a,g&&g.a,g&&g.pa,w,m.id+'a')}${line(t,m,m.B,b,g&&g.b,g&&g.pb,w,m.
     html({t,msg,at}){
       const vw=window.innerWidth,vh=window.innerHeight;
       const fsBtn=document.fullscreenEnabled?`<button class="kbtn" data-act="kfull" aria-label="Pantalla completa" title="Pantalla completa">${document.fullscreenElement?'⤡':'⤢'}</button>`:'';
-      const head=`<header class="khead"><div class="kbrand">${LOGO}<div><p class="kkick"><i></i>Llaves · en vivo</p><h1>${esc(t?t.name||'Torneo':'Torneos FC')}</h1></div></div>
+      const head=`<header class="khead"><div class="kbrand">${LOGO}<div><p class="kkick"><i></i>Llaves · en vivo</p><h1>${esc(t?t.name||'Torneo':'Torneos')}</h1></div></div>
 <div class="kside">${at?`<span class="kat">Actualizado ${esc(at.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}))}</span>`:''}${fsBtn}</div></header>`;
       let main;
       if(!t)main=`<div class="kmsg"><p>${esc(msg)}</p></div>`;

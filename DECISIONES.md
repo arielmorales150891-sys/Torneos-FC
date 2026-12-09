@@ -68,7 +68,7 @@ Se prueban con `npm run test:sql`: levanta un Postgres temporal, simula lo que S
 - Sin código: vista pública (lista, `#ver-<id>` en vivo, `#sorteo`). Con código: modo organizador del prototipo.
 - El código se recuerda en `localStorage` (`fc-codigo`) con botón «Salir».
 - Enlace para compartir: la URL de GitHub Pages con `#ver-<id>`.
-- El torneo de ejemplo es local y no se publica.
+- No hay torneo de ejemplo. Sin torneos, el organizador ve «Todavía no hay torneos» con «Crear torneo» e «Importar respaldo», y puede usar el Sorteo.
 - Importación desde el modal «Respaldo»: acepta un torneo suelto o el volcado completo `{cur, list, draw}` de `fc-torneos-v1`. Si el id existe, recibe uno nuevo. Los respaldos no se suben al repositorio (tienen nombres reales).
 
 ## 2026-12-09 · Proyecto Supabase y app
@@ -135,3 +135,7 @@ Se prueban con `npm run test:sql`: levanta un Postgres temporal, simula lo que S
 - La pestaña Llaves (organizador y participantes) tiene «Abrir llaves en vivo», que abre `#llaves-<id>` en una ventana aparte. Esa vista muestra solo el cuadro, con el logo y el nombre del torneo arriba, y se actualiza por Realtime igual que la vista de participantes. No aparece en el torneo de ejemplo, que no está guardado.
 - Cuadro en árbol con conectores, columnas por ronda y tamaño de letra calculado para que quepa en la pantalla. Un partido que recibe un pase libre se alinea con su siguiente partido. Si las columnas quedarían de menos de 150 px (celular vertical con muchas rondas), se muestra una lista por ronda, de la final hacia atrás.
 - Marca los partidos «En juego», el ganador de cada llave, el global y los penales, y destaca un instante el marcador que acaba de cambiar. Muestra al campeón sobre la final y el 3er lugar debajo. Tiene un botón de pantalla completa donde el navegador lo permite.
+
+## Entrada de organizador
+- Las vistas públicas (inicio, `#ver-…`, `#sorteo`, `#llaves-…`) no muestran ningún botón de organizador.
+- El organizador entra abriendo `…/#organizador`, que muestra el cuadro del código. Con el código ya guardado, esa dirección lleva directo a editar. Es solo para ocultar la entrada: la seguridad sigue en el código.
