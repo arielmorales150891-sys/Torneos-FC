@@ -6,6 +6,8 @@ import {KINDS,kindOf,sortear,prefTeams} from './sorteo.js';
 import {createStage} from './sorteo-vivo.js';
 import {createSignup} from './inscripcion.js';
 import {createBracket} from './llaves.js';
+import {drawTournament,seedFits,LVL_DEF} from './sorteo-torneo.js';
+import {createTournamentStage} from './sorteo-torneo-vivo.js';
 
 const KEY='fc-torneos-v2';
 const $=s=>document.querySelector(s);
@@ -16,15 +18,16 @@ try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&typeof d
 const viewId=()=>{const h=location.hash.slice(1);return /^ver-[a-z0-9]+$/.test(h)?h.slice(4):null};
 const isDrawHash=()=>location.hash==='#sorteo';
 const koId=()=>{const m=location.hash.match(/^#llaves-([a-z0-9]+)$/);return m?m[1]:null};
+const tdId=()=>{const m=location.hash.match(/^#sorteo-([a-z0-9]+)$/);return m?m[1]:null};
 const signupToken=()=>{const m=location.hash.match(/^#inscripcion-([a-z0-9]{16})$/);return m?m[1]:null};
 const stage=createStage(),signup=createSignup();
-const bracket=createBracket();
+const bracket=createBracket(),tstage=createTournamentStage();
 /* Las llaves a pantalla completa se recalculan al girar el celular, cambiar el tamaño o entrar en pantalla completa. */
 let krt=null;const kfit=()=>{if(document.body.classList.contains('kmode')){clearTimeout(krt);krt=setTimeout(render,120)}};
 window.addEventListener('resize',kfit);document.addEventListener('fullscreenchange',kfit);
 let vd=null,vdOk=false,dst=null;
 let code=getCode(),me='',owner=!!code&&!!sb;
-let mode=(viewId()||koId()||isDrawHash()||signupToken()||!owner)?'view':'own',vt=null,vList=null,vMsg='Cargando torneo…',vAt=null,unsub=null,ownUnsub=null,sync='',ready=false,stale=false;
+let mode=(viewId()||koId()||tdId()||isDrawHash()||signupToken()||!owner)?'view':'own',vt=null,vList=null,vMsg='Cargando torneo…',vAt=null,unsub=null,ownUnsub=null,sync='',ready=false,stale=false;
 const ver=new Map(); /* id del torneo → updated_at leído del servidor (token de versión) */
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify({cur:db.cur}))}catch(e){}};
 const save=()=>{if(mode==='view')return;const t=T();if(t)t.upd=Date.now();saveLocal();queueSync(t)};
@@ -102,7 +105,7 @@ function startView(){
     return}
   render();
   if(koId())bracket.reset();
-  const id=viewId()||koId(),tm=setTimeout(()=>{if(!vt&&!vList){vMsg='No se pudo cargar. Revisa el enlace y tu conexión.';render()}},10000);
+  const id=viewId()||koId()||tdId(),tm=setTimeout(()=>{if(!vt&&!vList){vMsg='No se pudo cargar. Revisa el enlace y tu conexión.';render()}},10000);
   if(id){
     let lt=null;
     const load=()=>getTournament(id).then(r=>{clearTimeout(tm);
@@ -186,7 +189,7 @@ function vSignup(t){
   const list=!Array.isArray(rs)?'':rs.length
     ?`<ol class="rlist">${rs.map(r=>`<li><span class="rn"><b>${esc(r.name)}</b>${r.teams&&r.teams.length?`<span class="tm">${esc(r.teams.join(' · '))}</span>`:''}</span><button class="btn ic" data-act="idel" data-id="${esc(r.id)}" aria-label="Quitar a ${esc(r.name)}">×</button></li>`).join('')}</ol>`
     :'<p class="hint">Todavía no hay inscritos.</p>';
-  const acts=Array.isArray(rs)&&rs.length?`<div class="seg">${t.started?'':`<button class="btn" data-act="iadd">Agregar inscritos a ${t.mode==='pairs'?'parejas':'participantes'}</button>`}<button class="btn" data-act="isort">Usar en el sorteo</button></div>`:'';
+  const acts=Array.isArray(rs)&&rs.length?`<div class="seg">${t.started||finalOk(t)?'':`<button class="btn" data-act="iadd">Agregar inscritos a ${t.mode==='pairs'?'parejas':'participantes'}</button>`}<button class="btn" data-act="isort">Usar en el sorteo</button></div>`:'';
   return `<section class="card"><div class="sum"><h2>Inscripciones${Array.isArray(rs)?` (${rs.length})`:''}</h2>${st}</div>
 <p class="hint">Comparte un formulario para que cada participante se inscriba con su nombre y sus equipos favoritos. La preferencia no influye en el sorteo.</p>${ctl}${list}${acts}</section>`;
 }
@@ -207,7 +210,7 @@ async function doLogin(){
   let r;try{r=await verifyCode(c)}catch(e){return er.textContent='No se pudo comprobar. Revisa tu conexión.'}
   if(!r.ok)return er.textContent=ERR[r.error]||'No se pudo comprobar el código.';
   code=c;setCode(c);me=r.label;owner=true;close();toast('Hola, '+me+'. Ya puedes organizar.');
-  if(viewId()||isDrawHash()||koId()||isOrgHash()){location.hash='';return}
+  if(viewId()||isDrawHash()||koId()||tdId()||isOrgHash()){location.hash='';return}
   mode='own';if(unsub){try{unsub()}catch(e){}unsub=null}view='cal';ready=false;render();loadOwner();
 }
 function logout(msg){
@@ -346,21 +349,44 @@ function koPreview(t,n){
   for(let i=0;i<P;i+=2){const a=src[o[i]-1],b=src[o[i+1]-1];if(a&&b)pr.push(a+' vs '+b);else by.push(a||b)}
   return `<p class="hint"><b>Cruces de la primera ronda:</b> ${esc(pr.join(' · '))}${by.length?` · <b>Pasan directo:</b> ${esc(by.join(', '))}`:''}. Primero contra último, segundo contra penúltimo, y así; 1° y 2° solo pueden cruzarse en la final.</p>`;
 }
+/* ---------- sorteo de grupos / llaves del torneo ---------- */
+const okIds=t=>t.parts.filter(p=>p.p1.trim()&&(t.mode==='ind'||p.p2.trim())).map(p=>p.id);
+/* la lista final sigue valiendo mientras los participantes válidos sean exactamente los confirmados */
+function finalOk(t){const f=t.final,ids=okIds(t);if(!f||!Array.isArray(f.ids)||f.ids.length!==ids.length)return false;const s=new Set(ids);return f.ids.every(id=>s.has(id))}
+const seedKind=t=>t.format==='groups'?'groups':t.format==='ko'?'ko':null;
+function vSeed(t,n,e){
+  const k=seedKind(t);if(!k||t.started)return '';
+  const what=k==='groups'?'grupos':'llaves',fin=finalOk(t),pl=t.mode==='pairs'?'parejas':'participantes';
+  if(!fin)return `<section class="card"><h2>Sorteo de ${what}</h2>
+<p class="hint">Cuando la lista de ${pl} sea la final, confírmala para habilitar el sorteo de ${what}. Después ya no se pueden agregar ni quitar ${pl}; sí corregir nombres y equipos.</p>
+${e?`<p class="err">${esc(e)}</p>`:''}<div class="seg"><button class="btn pri" data-act="tconf" ${e?'disabled':''}>Confirmar ${n} ${pl} como lista final</button></div></section>`;
+  const ids=okIds(t),fits=seedFits(t,ids),sd=t.seed;
+  const lv=t.useLvl?`<div class="lvls">${t.parts.filter(p=>ids.includes(p.id)).map(p=>`<label class="lvl"><span>${esc(label(t,p))}${p.team?`<small>${esc(p.team)}</small>`:''}</span><select data-lvl="${esc(p.id)}" aria-label="Nivel de ${esc(label(t,p))}">${[...Array(10)].map((_,i)=>{const v=10-i;return `<option value="${v}" ${(p.lvl||LVL_DEF)===v?'selected':''}>${v}</option>`}).join('')}</select></label>`).join('')}</div>
+<p class="hint">10 es el mejor nivel. ${k==='groups'?'Se arman bombos por nivel y cada bombo reparte uno por grupo, así los mejores quedan en grupos distintos.':'Los mejores quedan como cabezas de serie, ubicados para no cruzarse entre sí al inicio; los demás se sortean.'} El ranking no se muestra en las pantallas públicas.</p>`:'';
+  let out='';
+  if(fits&&k==='groups')out=`<div class="tgroups lite">${Object.entries(sd.groups).map(([g,l])=>`<div class="tgc"><h3>Grupo ${esc(g)}</h3><ol>${l.map(id=>`<li class="tsl on">${esc(nameOf(t,{p:id}))}</li>`).join('')}</ol></div>`).join('')}</div>`;
+  if(fits&&k==='ko')out=`<div class="tko lite">${sd.pairs.map(([a,b],i)=>`<div class="tkc"><small>Llave ${i+1}</small><div class="tsl on">${esc(nameOf(t,{p:a}))}</div><div class="tsl on${b?'':' bye'}">${b?esc(nameOf(t,{p:b})):'Pasa directo'}</div></div>`).join('')}</div>`;
+  return `<section class="card"><div class="sum"><h2>Sorteo de ${what}</h2><button class="btn" data-act="tshare">Compartir sorteo en vivo</button></div>
+<div class="sum"><p class="ok" style="margin:0">✓ Lista final: ${n} ${pl}</p><button class="btn" data-act="tunconf">Editar lista</button></div>
+<label class="chk"><input type="checkbox" data-f="useLvl" ${t.useLvl?'checked':''}>Usar ranking de nivel (opcional)</label>${lv}
+<div class="seg"><button class="btn pri" data-act="tdraw">${fits?'Volver a sortear':'Sortear '+what}</button></div>
+${fits?`${out}<p class="hint">Sorteo #${esc(sd.n)}${sd.lvl?' con ranking':''}. Al generar el calendario se ${k==='groups'?'usarán estos grupos':'usarán estos cruces'}.</p>`:sd?'<p class="hint">El sorteo anterior ya no coincide con la configuración (formato, cantidad de grupos o lista). Vuelve a sortear.</p>':''}</section>`;
+}
 function vSetup(t){
   const lock=t.started,n=t.parts.filter(p=>p.p1.trim()&&(t.mode==='ind'||p.p2.trim())).length,pairs=t.mode==='pairs';
   const gMin=Math.max(1,Math.floor(n/t.groups));
   if(!lock){if(t.adv>gMin)t.adv=gMin;if(t.koSize>Math.max(2,n))t.koSize=Math.max(2,n)}
-  const dis=lock?'disabled':'';
+  const dis=lock?'disabled':'',fin=!lock&&finalOk(t),pdis=lock||fin?'disabled':'',sfit=fin&&seedFits(t,okIds(t));
   const sel=(f,a,b,v)=>`<select data-f="${f}" data-num ${dis}>${[...Array(b-a+1)].map((_,i)=>`<option ${a+i===v?'selected':''}>${a+i}</option>`).join('')}</select>`;
   const chk=(f,txt)=>`<label class="chk"><input type="checkbox" data-f="${f}" ${t[f]?'checked':''} ${dis}>${txt}</label>`;
   let opts='';
   const lg=`<div class="fld"><span>${t.format==='groups'?'Fase de grupos':'Liga'}</span><div class="seg"><button data-act="legs" data-v="1" class="${t.legs===1?'on':''}" ${dis}>Solo ida</button><button data-act="legs" data-v="2" class="${t.legs===2?'on':''}" ${dis}>Ida y vuelta</button></div></div>`;
   const kl=`<div class="fld"><span>Llaves</span><div class="seg"><button data-act="kdef" data-v="1" class="${t.koLegsDef!==2?'on':''}" ${dis}>1 partido</button><button data-act="kdef" data-v="2" class="${t.koLegsDef===2?'on':''}" ${dis}>Ida y vuelta</button></div></div>${t.koLegsDef===2?chk('finalOne','Final a partido único'):''}`;
   if(t.format==='league')opts=lg;
-  if(t.format==='ko')opts=kl+chk('draw','Sorteo aleatorio de llaves')+chk('third','Partido por el 3er lugar');
-  if(t.format==='groups')opts=`<label class="fld"><span>Grupos</span>${sel('groups',2,8,t.groups)}</label><label class="fld"><span>Clasifican por grupo</span>${sel('adv',1,gMin,t.adv)}</label>${lg}${kl}${chk('draw','Sorteo aleatorio de grupos')}${chk('third','Partido por el 3er lugar')}`;
+  if(t.format==='ko')opts=kl+(sfit?'':chk('draw','Sorteo aleatorio de llaves'))+chk('third','Partido por el 3er lugar');
+  if(t.format==='groups')opts=`<label class="fld"><span>Grupos</span>${sel('groups',2,8,t.groups)}</label><label class="fld"><span>Clasifican por grupo</span>${sel('adv',1,gMin,t.adv)}</label>${lg}${kl}${sfit?'':chk('draw','Sorteo aleatorio de grupos')}${chk('third','Partido por el 3er lugar')}`;
   if(t.format==='leagueko')opts=`<label class="fld"><span>Clasifican a llaves</span>${sel('koSize',2,Math.max(2,n),Math.min(t.koSize,Math.max(2,n)))}</label>${lg}${kl}${chk('third','Partido por el 3er lugar')}`;
-  const rows=t.parts.map((p,i)=>`<div class="prow" style="--c:${pairs?3:2}"><span class="pn">${i+1}</span><input data-pf="p1" data-id="${p.id}" placeholder="${pairs?'Jugador 1':'Jugador'}" value="${esc(p.p1)}" aria-label="Jugador">${pairs?`<input data-pf="p2" data-id="${p.id}" placeholder="Jugador 2" value="${esc(p.p2)}" aria-label="Jugador 2">`:''}<input data-pf="team" data-id="${p.id}" list="teams" placeholder="Equipo (opcional)" value="${esc(p.team)}" aria-label="Equipo"><button class="btn ic" data-act="rmp" data-id="${p.id}" aria-label="Quitar" ${dis}>×</button></div>`).join('');
+  const rows=t.parts.map((p,i)=>`<div class="prow" style="--c:${pairs?3:2}"><span class="pn">${i+1}</span><input data-pf="p1" data-id="${p.id}" placeholder="${pairs?'Jugador 1':'Jugador'}" value="${esc(p.p1)}" aria-label="Jugador">${pairs?`<input data-pf="p2" data-id="${p.id}" placeholder="Jugador 2" value="${esc(p.p2)}" aria-label="Jugador 2">`:''}<input data-pf="team" data-id="${p.id}" list="teams" placeholder="Equipo (opcional)" value="${esc(p.team)}" aria-label="Equipo"><button class="btn ic" data-act="rmp" data-id="${p.id}" aria-label="Quitar" ${pdis}>×</button></div>`).join('');
   const e=valid(t,n);
   return `${lock?`<div class="lock"><span>El torneo ya tiene calendario. Puedes corregir nombres y equipos; para cambiar formato o participantes, reinícialo.</span><button class="btn danger" data-act="reset">Reiniciar torneo</button></div>`:''}
 <section class="card"><h2>Datos del torneo</h2>
@@ -369,17 +395,18 @@ function vSetup(t){
 <div class="fld"><span>Formato</span><div class="fmts">${Object.entries(FMT).map(([k,[a,b]])=>`<button class="fmt${t.format===k?' on':''}" data-act="fmt" data-v="${k}" ${dis}><b>${a}</b><small>${b}</small></button>`).join('')}</div></div>
 ${opts?`<div class="opts">${opts}</div>`:''}${t.format!=='league'?'<p class="hint">Lo de las llaves se puede cambiar por ronda en la pestaña Llaves, incluso con el torneo en curso.</p>':''}${koPreview(t,n)}</section>
 ${vSignup(t)}
-<section class="card"><h2>${pairs?'Parejas':'Participantes'} (${n})</h2>
+<section class="card"><h2>${pairs?'Parejas':'Participantes'} (${n})</h2>${fin?'<p class="hint">Lista final confirmada: para agregar o quitar, toca «Editar lista» en el sorteo.</p>':''}
 <div class="plist">${rows||'<p class="hint">Aún no hay participantes.</p>'}</div>
-${lock?'':`<div class="seg"><button class="btn" data-act="addp">Agregar ${pairs?'pareja':'participante'}</button></div>
+${lock||fin?'':`<div class="seg"><button class="btn" data-act="addp">Agregar ${pairs?'pareja':'participante'}</button></div>
 <label class="fld"><span>Agregar varios de una vez</span><textarea id="bulk" placeholder="Un nombre por línea"></textarea></label>
 <div class="seg"><button class="btn" data-act="bulk">${pairs?'Agregar y sortear parejas':'Agregar lista'}</button></div>`}</section>
+${vSeed(t,n,e)}
 <div class="gen"><span class="hint">Una sola consola: los partidos se juegan uno tras otro y nadie repite seguido si se puede evitar.</span>${lock?`<button class="btn" data-act="backup">Respaldo</button><button class="btn" data-act="del">Borrar torneo</button>`:`<span class="${e?'err':'hint'}">${e||`Se generarán ${estimate(t,n)} partidos.`}</span><button class="btn" data-act="backup">Respaldo</button><button class="btn" data-act="del">Borrar torneo</button><button class="btn pri" data-act="gen" ${e?'disabled':''}>Generar calendario</button>`}</div>`;
 }
 function render(){
   const pick=$('#pick'),sub=$('#sub'),tk=signupToken();
   document.body.classList.toggle('fmode',!!tk);
-  document.body.classList.toggle('smode',!tk&&mode==='view'&&isDrawHash());
+  document.body.classList.toggle('smode',!tk&&mode==='view'&&(isDrawHash()||!!tdId()));
   const kmode=!tk&&mode==='view'&&!!koId();document.body.classList.toggle('kmode',kmode);
   if(kmode){pick.hidden=true;$('#tabs').innerHTML='';$('#app').innerHTML=bracket.html({t:vt,msg:vMsg,at:vAt});
     document.title=(vt?vt.name+' · ':'')+'Llaves en vivo';return}
@@ -387,6 +414,11 @@ function render(){
   if(tk){pick.hidden=true;$('#tabs').innerHTML='';let el=$('#signup');if(!el){$('#app').innerHTML='<div id="signup"></div>';el=$('#signup')}signup.show(el,tk);return}
   if(mode==='view'||!ready){
     pick.hidden=true;const t=vt;
+    if(mode==='view'&&tdId()){
+      sub.hidden=false;sub.textContent=t?(t.format==='groups'?'Sorteo de grupos':'Sorteo de llaves')+' · '+(t.name||'Torneo'):'Sorteo en vivo';
+      $('#tabs').innerHTML='';
+      let el=$('#tds-root');if(!el){$('#app').innerHTML='<div id="tds-root"></div>';el=$('#tds-root')}
+      tstage.show(el,{t,msg:vMsg});return}
     if(mode==='view'&&isDrawHash()){
       sub.hidden=false;sub.textContent='Sorteo en vivo';
       $('#tabs').innerHTML=navX();
@@ -483,7 +515,7 @@ document.addEventListener('click',e=>{
   if(a==='icopy'){const x=$('#ilink');x.select();(navigator.clipboard?navigator.clipboard.writeText(x.value):Promise.reject()).then(()=>toast('Enlace copiado.'),()=>toast('Seleccionado: cópialo con Ctrl+C.'));return}
   if(a==='idel'){const r=(regs.get(t.id)||[]).find(x=>String(x.id)===id);if(!r)return;delReg=r.id;return ask('¿Quitar inscrito?',`Se borra la inscripción de «${esc(r.name)}».`,'doIdel','Quitar')}
   if(a==='doIdel'){close();return removeReg(delReg)}
-  if(a==='iadd')return addRegs(t);
+  if(a==='iadd'){if(finalOk(t))return toast('La lista final está confirmada: toca «Editar lista» para agregar inscritos.');return addRegs(t)}
   if(a==='isort'){const d=D();d.src=t.id;d.title=t.name||'';view='draw';refreshSrc(true);render();window.scrollTo(0,0);return}
   if(a==='ddraw')return doDraw();
   if(a==='kdef'){t.koLegsDef=+v;save();render();return}
@@ -494,6 +526,19 @@ document.addEventListener('click',e=>{
 ${sb?'':'<p class="err">Sin conexión con la base de datos: el sorteo no se verá en vivo.</p>'}
 <ol class="steps"><li>Envía el enlace a quien quieras.</li><li>Cualquiera con el enlace lo ve, sin cuenta ni contraseña.</li></ol>
 <div class="mrow"><a class="btn" href="#sorteo" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" data-act="close">Ver como espectador</a><button class="btn" data-act="close">Cerrar</button></div>`);return}
+  if(a==='tconf'){const n=okIds(t).length,er=valid(t,n);if(er)return toast(er);t.final={ids:okIds(t),at:Date.now()};save();render();toast('Lista final confirmada. Ya puedes hacer el sorteo.');return}
+  if(a==='tunconf'){if(t.seed)return ask('¿Editar la lista?','Se descarta el sorteo hecho. Podrás volver a confirmar la lista y sortear.','doTunconf','Editar lista');delete t.final;save();render();return}
+  if(a==='doTunconf'){delete t.final;delete t.seed;save();close();render();return}
+  if(a==='tdraw'){if(!finalOk(t))return;const k=seedKind(t),ids=okIds(t),er=valid(t,ids.length);if(!k||t.started)return;if(er)return toast(er);
+    const levels=Object.fromEntries(t.parts.map(p=>[p.id,p.lvl||LVL_DEF]));
+    const r=drawTournament(k,ids,{groups:t.groups,lvl:!!t.useLvl,levels});
+    t.seed={...r,n:((t.seed&&t.seed.n)||0)+1,at:Date.now()};save();if(sb&&owner){queueSync(t);clearTimeout(st);flush()}
+    render();toast('Sorteo hecho. Quien tenga el enlace lo ve en vivo.');return}
+  if(a==='tshare'){if(sb&&owner){queueSync(t);clearTimeout(st);flush()}const url=shareBase()+'#sorteo-'+t.id;
+    modal(`<h3>Sorteo de ${t.format==='groups'?'grupos':'llaves'} en vivo</h3><p class="hint">Ábrelo en otra pantalla (una TV, por ejemplo) antes de sortear: cuando toques «Sortear», ahí se revela uno por uno con animación.</p>
+<div class="link"><input id="slink" readonly value="${esc(url)}" aria-label="Enlace del sorteo"><button class="btn pri" data-act="copyLink">Copiar</button></div>
+${sb?'':'<p class="err">Sin conexión con la base de datos: el sorteo no se verá en vivo.</p>'}
+<div class="mrow"><a class="btn lk" href="#sorteo-${esc(t.id)}" target="_blank" rel="noopener" data-act="close">Abrir en otra ventana ↗</a><button class="btn" data-act="close">Cerrar</button></div>`);return}
   if(a==='dclear'){D().res=null;saveLocal();syncDraw(true);render();toast('Sorteo borrado.');return}
   if(a==='dreset'){Object.assign(D(),{names:'',teams:'',res:null,src:''});saveLocal();syncDraw(true);render();return}
   if(a==='dsug'){const d=D(),have=new Set(lines(d.teams)),add=[...document.querySelectorAll('#teams option')].map(o=>o.value).filter(x=>!have.has(x));d.teams=[...lines(d.teams),...add].join('\n');saveLocal();syncDraw();render();return}
@@ -574,6 +619,7 @@ document.addEventListener('change',e=>{
   const x=e.target,t=T();
   if(x.id==='tsel'){db.cur=x.value;view='cal';saveLocal();render();return}
   if(x.dataset.d==='rep'){D().rep=x.checked;saveLocal();return}
+  if(x.dataset.lvl){const p=part(t,x.dataset.lvl);if(p){p.lvl=+x.value;save()}return}
   if(x.dataset.d==='src'){const st=db.list.find(y=>y.id===x.value);Object.assign(D(),{src:x.value,title:st?st.name||'':''});loadRegs(x.value);refreshSrc(true);syncDraw();render();return}
   if(x.dataset.d)return;
   if(x.dataset.pf){render();return}
@@ -586,7 +632,8 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
 
 window.addEventListener('hashchange',()=>{close();
   if(!isDrawHash())stage.stop();
-  if(viewId()||koId()||isDrawHash()||signupToken()){mode='view';startView()}
+  if(!tdId())tstage.stop();
+  if(viewId()||koId()||tdId()||isDrawHash()||signupToken()){mode='view';startView()}
   else{if(unsub){try{unsub()}catch(e){}unsub=null}mode=owner?'own':'view';if(mode==='view')startView();else{if(view!=='draw')view='cal';if(ready)render();else{render();loadOwner()}}}
   orgEntry();
 });
