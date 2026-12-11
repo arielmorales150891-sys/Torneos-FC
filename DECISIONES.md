@@ -139,3 +139,13 @@ Se prueban con `npm run test:sql`: levanta un Postgres temporal, simula lo que S
 ## Entrada de organizador
 - Las vistas públicas (inicio, `#ver-…`, `#sorteo`, `#llaves-…`) no muestran ningún botón de organizador.
 - El organizador entra abriendo `…/#organizador`, que muestra el cuadro del código. Con el código ya guardado, esa dirección lleva directo a editar. Es solo para ocultar la entrada: la seguridad sigue en el código.
+
+## Sorteo de grupos y llaves del torneo
+- En Configurar, con formato «Eliminación directa» o «Grupos + eliminatoria» y antes de generar el calendario, aparece la tarjeta «Sorteo de grupos» o «Sorteo de llaves».
+- Solo se habilita después de «Confirmar N participantes como lista final» (`t.final`). Con la lista confirmada no se pueden agregar ni quitar participantes, ni sumar inscritos; sí corregir nombres y equipos. «Editar lista» quita la confirmación y descarta el sorteo.
+- Ranking de nivel opcional, del 1 al 10 (`p.lvl`, 5 por defecto):
+  - Grupos: bombos por nivel, y cada bombo reparte uno por grupo.
+  - Llaves: los mejores (hasta la mitad del cuadro) son cabezas de serie, ubicados con el mismo orden de siembra de las llaves, así los dos mejores solo se cruzan en la final; el resto se sortea. Con pases libres, pasan directo los mejores.
+  - Sin ranking, todo es al azar. Las pantallas públicas no muestran el ranking, aunque queda en los datos del torneo, que son de lectura pública.
+- El resultado se guarda en `t.seed` (con contador y fecha) y `generate()` lo usa si coincide con el formato, la lista y la cantidad de grupos (`seedFits`); si no, se comporta como antes. Lógica en `web/js/sorteo-torneo.js`, con pruebas en `tests/sorteo-torneo.test.js`.
+- «Compartir sorteo en vivo» da el enlace `#sorteo-<id>`. Esa pantalla espera el sorteo y, cuando llega uno nuevo (o uno de hace menos de 3 minutos al abrirla), lo revela con cuenta regresiva y rodillos. En grupos, bombo por bombo: el participante y luego su grupo. En llaves, cruce por cruce. Tiene «Saltar animación» y respeta la preferencia de movimiento reducido. Se actualiza por Realtime como la vista de participantes.

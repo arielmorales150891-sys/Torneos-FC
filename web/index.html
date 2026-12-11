@@ -401,6 +401,34 @@ body.kmode main{max-width:none;padding:0;display:block}
 .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
 .ksec .k3{display:grid;gap:8px;margin-top:6px}
 @media(prefers-reduced-motion:reduce){.kr.chg,.kch{animation:none}}
+
+/* ---------- Sorteo de grupos / llaves del torneo ---------- */
+.lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px}
+.lvl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 6px 6px 12px;border:1px solid var(--rule);border-radius:12px}
+.lvl span{min-width:0;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+.lvl small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.lvl select{width:76px;flex:none;text-align:center;font-weight:700}
+/* tablero (escenario oscuro) */
+.tgroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
+.tgc{border-radius:16px;padding:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);display:grid;gap:8px;align-content:start}
+.tgc h3{font-size:22px;letter-spacing:.04em;color:#9fe3b8}
+.tgc ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.tsl{min-height:44px;border-radius:10px;border:1px dashed rgba(255,255,255,.22);padding:6px 10px;display:grid;align-content:center;line-height:1.2}
+.tsl b{font-size:17px}
+.tsl small{font-size:12px;opacity:.7}
+.tsl.on{border-style:solid;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.08)}
+.tsl.new{animation:pop .55s cubic-bezier(.2,.8,.3,1.3) both;box-shadow:0 0 0 2px rgba(159,227,184,.85),0 10px 26px rgba(0,0,0,.3);background:rgba(95,208,138,.22)}
+.tsl.bye{font-style:italic;opacity:.6}
+.tko{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.tkc{border-radius:16px;padding:10px 12px 12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);display:grid;gap:6px}
+.tkc>small{font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.7}
+/* misma grilla dentro de una tarjeta clara (Configurar) */
+.lite .tgc,.lite .tkc{background:var(--soft);border-color:var(--rule)}
+.lite .tgc h3{color:var(--pitch);font-size:18px}
+.lite .tsl{border-color:var(--rule);background:var(--card);min-height:38px;font-weight:600}
+@media(prefers-reduced-motion:reduce){.tsl.new{animation:none}}
+:root[data-theme=dark] .lite .tgc h3{color:#5fd08a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lite .tgc h3{color:#5fd08a}}
 </style>
 <div class="modal" id="modal" hidden><div class="box" id="mbox" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>

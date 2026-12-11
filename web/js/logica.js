@@ -149,6 +149,15 @@ function estimate(t,n){
   let s=0;for(let i=0;i<t.groups;i++)s+=c(Math.floor(n/t.groups)+(i<n%t.groups?1:0));
   return s*L+ko(t.groups*t.adv);
 }
+/* El sorteo del torneo (t.seed, ver sorteo-torneo.js) sirve si es del mismo formato, la misma lista
+   de participantes y, en grupos, la misma cantidad de grupos. */
+function seedFits(t,ids){
+  const s=t.seed;if(!s||!Array.isArray(s.ids)||s.ids.length!==ids.length)return false;
+  const set=new Set(ids);if(!s.ids.every(id=>set.has(id)))return false;
+  if(t.format==='ko')return s.kind==='ko'&&Array.isArray(s.order)&&s.order.length===ids.length&&s.order.every(id=>set.has(id));
+  if(t.format==='groups')return s.kind==='groups'&&!!s.groups&&Object.keys(s.groups).length===t.groups&&Object.values(s.groups).flat().length===ids.length;
+  return false;
+}
 function generate(t){
   const ps=t.parts.filter(p=>p.p1.trim()&&(t.mode==='ind'||p.p2.trim()));
   const e=valid(t,ps.length);if(e)return e;
@@ -160,10 +169,12 @@ function generate(t){
     if(legs===2)rr(ids).forEach(([a,b])=>t.matches.push(mk({st:'liga',g:'L',ph:1,leg:2,A:{p:b},B:{p:a}})));
     if(t.format==='leagueko')buildKO(t,[...Array(t.koSize)].map((_,i)=>({q:'L',pos:i+1})));
   }else if(t.format==='ko'){
-    buildKO(t,(t.draw?shuffle(ids):ids).map(id=>({p:id})));
+    const seeded=seedFits(t,ids)?t.seed.order:(t.draw?shuffle(ids):ids);
+    buildKO(t,seeded.map(id=>({p:id})));
   }else{
     const G=t.groups,map={};for(let i=0;i<G;i++)map[LET[i]]=[];
-    (t.draw?shuffle(ids):ids).forEach((id,i)=>{const r=Math.floor(i/G),c=i%G;map[LET[r%2?G-1-c:c]].push(id)});
+    if(seedFits(t,ids))for(let i=0;i<G;i++)map[LET[i]]=(t.seed.groups[LET[i]]||[]).slice();
+    else (t.draw?shuffle(ids):ids).forEach((id,i)=>{const r=Math.floor(i/G),c=i%G;map[LET[r%2?G-1-c:c]].push(id)});
     Object.entries(map).forEach(([g,gi])=>{const pr=rr(gi);pr.forEach(([a,b])=>t.matches.push(mk({st:'grupo',g,ph:0,leg:1,A:{p:a},B:{p:b}})));if(t.legs===2)pr.forEach(([a,b])=>t.matches.push(mk({st:'grupo',g,ph:1,leg:2,A:{p:b},B:{p:a}})))});
     t.groupsMap=map;const src=[];
     for(let p=1;p<=t.adv;p++)for(let i=0;i<G;i++)src.push({q:LET[i],pos:p});
@@ -250,4 +261,4 @@ function needPens(t,m,A,B){
 const blocked=(t,m)=>{const id=m.leg2of||m.id;return t.matches.some(x=>played(x)&&x.leg2of!==id&&x.id!==m.id&&deps(t,x).includes(id))};
 const resolvedCount=t=>t.matches.reduce((n,m)=>n+[m.A,m.B].filter(s=>!s.p&&res(t,s)).length,0);
 
-export {LET,uid,esc,shuffle,lines,clean,blank,newPart,FMT,part,label,byId,played,sorted,res,leg2,winner,agg,srcLabel,nameOf,keysOf,mKeys,hits,deps,stageDone,table,rr,seedOrder,roundName,mk,buildKO,rephase,koKey,tiesOf,legsOf,setLegs,valid,estimate,generate,optimize,champion,MAXLIVE,liveIds,liveL,clash,needPens,blocked,resolvedCount};
+export {seedFits,LET,uid,esc,shuffle,lines,clean,blank,newPart,FMT,part,label,byId,played,sorted,res,leg2,winner,agg,srcLabel,nameOf,keysOf,mKeys,hits,deps,stageDone,table,rr,seedOrder,roundName,mk,buildKO,rephase,koKey,tiesOf,legsOf,setLegs,valid,estimate,generate,optimize,champion,MAXLIVE,liveIds,liveL,clash,needPens,blocked,resolvedCount};
