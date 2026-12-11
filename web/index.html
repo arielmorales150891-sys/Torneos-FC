@@ -14,7 +14,7 @@
    PICTURE: la lista de partidos misma, con números grandes colgando y marcadores.
    COLOUR and TYPE: verde cancha dominante, papel claro, coral para avisos; Barlow Condensed + Barlow.
    LAYOUT: banda de cancha, pestañas pegajosas, una columna de trabajo hasta 1000px. */
-:root{color-scheme:light dark;--bg:light-dark(#f3f5f0,#0b120e);--ink:light-dark(#111a13,#e7efe8);--mute:light-dark(#566659,#93a697);--card:light-dark(#fff,#131d17);--rule:light-dark(#dbe3da,#26332b);--pitch:light-dark(#127038,#0f4a28);--soft:light-dark(#e5f0e7,#16271d);--acc:light-dark(#d9411f,#ff7a5c)}
+:root{--maxw:1440px;--px:clamp(16px,3.2vw,56px);color-scheme:light dark;--bg:light-dark(#f3f5f0,#0b120e);--ink:light-dark(#111a13,#e7efe8);--mute:light-dark(#566659,#93a697);--card:light-dark(#fff,#131d17);--rule:light-dark(#dbe3da,#26332b);--pitch:light-dark(#127038,#0f4a28);--soft:light-dark(#e5f0e7,#16271d);--acc:light-dark(#d9411f,#ff7a5c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -30,7 +30,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .top{position:relative;color:#fff;overflow:hidden;background:#0d3a1f url(assets/cancha.webp) 72% 58%/cover no-repeat}
 @media(max-width:700px){.top{background-image:url(assets/cancha-s.webp);background-position:100% 45%}}
 .top::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,22,11,.82) 0%,rgba(4,22,11,.55) 45%,rgba(4,22,11,.05) 80%),linear-gradient(0deg,rgba(4,22,11,.55),transparent 55%)}
-.top .in{position:relative;max-width:1000px;margin:auto;padding:clamp(40px,7vw,76px) max(5vw,16px) 28px;display:flex;flex-wrap:wrap;gap:20px;align-items:end;justify-content:space-between;min-height:clamp(220px,30vw,300px)}
+.top .in{position:relative;max-width:var(--maxw);margin:auto;padding:clamp(40px,7vw,76px) var(--px) 28px;display:flex;flex-wrap:wrap;gap:20px;align-items:end;justify-content:space-between;min-height:clamp(220px,30vw,300px)}
 .top h1{font-size:clamp(38px,7vw,58px);text-shadow:0 2px 18px rgba(0,0,0,.45)}
 .top p{margin:6px 0 0;opacity:.92;text-shadow:0 1px 8px rgba(0,0,0,.5)}
 .brand{display:flex;align-items:center;gap:clamp(12px,2.5vw,22px)}
@@ -43,10 +43,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pick .btn:hover{background:rgba(255,255,255,.26)}
 .pick .btn.pri{background:#fff;color:#0d3d20;border-color:#fff}
 .tabs{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);border-bottom:1px solid var(--rule)}
-.tabs .in{max-width:1000px;margin:auto;padding:0 max(5vw,16px);display:flex;gap:4px;overflow-x:auto}
+.tabs .in{max-width:var(--maxw);margin:auto;padding:0 var(--px);display:flex;gap:4px;overflow-x:auto}
 .tabs button{flex:none;min-height:48px;padding:0 14px;border:0;background:none;cursor:pointer;font-weight:600;color:var(--mute);border-bottom:3px solid transparent}
 .tabs button.on{color:var(--ink);border-color:var(--pitch)}
-main{max-width:1000px;margin:auto;padding:24px max(5vw,16px) 80px;display:grid;gap:20px}
+main{max-width:var(--maxw);margin:auto;padding:24px var(--px) 80px;display:grid;gap:20px}
 .card{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:clamp(16px,3vw,24px);display:grid;gap:16px}
 .card h2{font-size:26px}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--rule);background:var(--card);cursor:pointer;font-weight:600;white-space:nowrap}
@@ -272,7 +272,7 @@ main>.gen .err,main>.err{color:#ffa38c}
 .stage .skip{justify-self:center;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}
 
 /* Sorteo en vivo: encabezado compacto para que la revelación quepa en la pantalla del celular */
-body.smode .top .in{min-height:0;padding:14px max(5vw,16px)}
+body.smode .top .in{min-height:0;padding:14px var(--px)}
 body.smode .brand img{height:clamp(48px,9vw,64px)}
 body.smode .top h1{font-size:clamp(24px,5vw,32px)}
 body.smode main{padding-top:14px}
